@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Corredor São Lourenço em três camadas · BHSL 2014–2024</title>
+<meta name="description" content="Apresentação do projeto: uso e cobertura da terra, fragmentação e conectividade, e estrutura do dossel (ICEA) no Corredor Ecológico da Bacia do Rio São Lourenço (MT), 2014–2024.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='14' width='8' height='15' fill='%231f8d49'/%3E%3Crect x='12' y='8' width='8' height='21' fill='%232f9a6a'/%3E%3Crect x='21' y='18' width='8' height='11' fill='%23e2c84f'/%3E%3C/svg%3E">
+<style>
+:root{
+  --fundo:#f3eee3; --sup:#e9e1d0; --borda:#d6c9ae; --tx:#1d2a24; --tx2:#56635b; --acc:#1f6b5c; --sobre:#ffffff; --ouro:#8a5a14;
+  --sombra:0 2px 10px rgba(29,42,36,.08); --r:14px; --ease:cubic-bezier(.2,.7,.2,1);
+  --titulo:"Bricolage Grotesque",system-ui,sans-serif; --corpo:Manrope,system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --fundo:#0f1714; --sup:#17231f; --borda:#2c3b35; --tx:#e8efe9; --tx2:#a3b5ac; --acc:#7fd6a4; --sobre:#0f1714; --ouro:#f4dc9c; --sombra:0 2px 10px rgba(0,0,0,.35); }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:60px}
+body{margin:0;background:var(--fundo);color:var(--tx);font:16px/1.6 var(--corpo);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.05;z-index:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+a{color:var(--acc)}
+h1,h2,h3{font-family:var(--titulo);line-height:1.15;margin:0}
+h1{font-size:36px;font-weight:800;letter-spacing:-.01em}
+h2{font-size:27px;font-weight:800;margin:6px 0 14px}
+h3{font-size:19px;font-weight:700;margin:22px 0 8px}
+p{margin:0 0 12px}
+.num,.cartao b,td,th{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* ------- estrutura: mapa fixo + texto ------- */
+.story{position:relative;z-index:1;display:grid;grid-template-columns:52fr 48fr}
+.coluna-mapa{position:sticky;top:0;height:100vh}
+#mapa,#mapa-b{position:absolute;inset:0}
+#mapa-b{clip-path:inset(0 0 0 50%);pointer-events:none;display:none}
+.cortina #mapa-b{display:block}
+.coluna-texto{min-width:0;border-left:1px solid var(--borda)}
+.maplibregl-ctrl-attrib{font-size:10px}
+
+/* painéis do mapa */
+.flutua{position:absolute;z-index:6;background:color-mix(in srgb,var(--sup) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1px solid var(--borda);border-radius:var(--r);box-shadow:var(--sombra);font-size:13px}
+details.controles{top:12px;left:12px;width:290px;padding:10px 12px}
+details.controles summary,details.legenda summary{cursor:pointer;font-weight:700;font-family:var(--titulo);font-size:14px}
+.ctl{margin-top:10px}
+.ctl label{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2);font-weight:700;margin-bottom:4px}
+.ctl select{width:100%;font:inherit;padding:5px 6px;border-radius:8px;border:1px solid var(--borda);background:var(--fundo);color:var(--tx)}
+.ctl input[type=range]{width:100%;accent-color:var(--acc)}
+.linha-tempo{display:flex;align-items:center;gap:8px}
+.botao-play{width:32px;height:32px;border-radius:50%;border:0;background:var(--acc);color:var(--sobre);font-weight:800;cursor:pointer;flex:none}
+#ano-v{font:800 20px var(--titulo);min-width:50px;color:var(--acc)}
+details.legenda{left:12px;bottom:26px;max-width:290px;padding:10px 12px}
+.leg{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:3px;max-height:34vh;overflow:auto}
+.leg li{display:flex;align-items:center;gap:7px;font-size:12.5px;line-height:1.25}
+.sw{width:12px;height:12px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.2)}
+.barra-cor{height:10px;border-radius:5px;margin-top:8px}
+.barra-rot{display:flex;justify-content:space-between;font-size:11px;color:var(--tx2)}
+.aviso-livre{top:12px;right:12px;padding:8px 10px;display:none;align-items:center;gap:8px}
+.livre .aviso-livre{display:flex}
+.aviso-livre button,.botao-expandir{font:inherit;font-weight:700;border:1px solid var(--acc);background:var(--acc);color:var(--sobre);border-radius:999px;padding:4px 10px;cursor:pointer}
+.rot-cortina{position:absolute;top:50%;z-index:5;font:800 13px var(--titulo);background:var(--acc);color:var(--sobre);padding:3px 10px;border-radius:999px;display:none;pointer-events:none}
+.cortina .rot-cortina{display:block}
+#rot-a{left:12px} #rot-b{right:12px}
+#divisor{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);z-index:6;width:min(260px,50%);display:none;accent-color:var(--acc)}
+.cortina #divisor{display:block}
+#linha-div{position:absolute;top:0;bottom:0;left:50%;width:3px;margin-left:-1.5px;background:#fff;z-index:4;display:none;box-shadow:0 0 6px rgba(0,0,0,.5);cursor:ew-resize;touch-action:none}
+#linha-div::before{content:"";position:absolute;inset:0 -12px}
+#linha-div::after{content:"⟷";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;background:var(--acc);color:var(--sobre);display:grid;place-items:center;font-weight:800}
+.cortina #linha-div{display:block}
+.botao-expandir{display:none;position:absolute;right:10px;bottom:30px;z-index:6}
+#legenda-cena{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:5;padding:5px 12px;font:700 13px var(--titulo);white-space:nowrap;max-width:60%;overflow:hidden;text-overflow:ellipsis}
+
+/* ------- texto ------- */
+.topo{padding:36px 32px 8px}
+.kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ouro);font-weight:700}
+.selo{display:inline-block;font:700 14px var(--corpo);background:var(--acc);color:var(--sobre);border-radius:999px;padding:2px 10px;vertical-align:middle;margin-left:6px}
+.sub{color:var(--tx2);margin-top:10px}
+.vento{display:block;width:100%;height:24px;margin:8px 0}
+.vento path{fill:none;stroke:var(--borda);stroke-width:1.5;vector-effect:non-scaling-stroke}
+nav.menu{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--fundo) 94%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--borda);
+  display:flex;gap:6px;overflow-x:auto;padding:8px 24px;scrollbar-width:none}
+nav.menu a{flex:none;text-decoration:none;color:var(--tx);font-weight:600;font-size:14px;padding:4px 12px;border-radius:999px;border:1px solid transparent;transition:all .2s var(--ease)}
+nav.menu a:hover{border-color:var(--borda)}
+nav.menu a.ativo{background:var(--acc);color:var(--sobre)}
+.secao{padding:20px 32px 28px}
+.numeros{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 16px}
+.cartao,.cartao-texto{background:var(--sup);border-radius:var(--r);box-shadow:var(--sombra);padding:14px 16px}
+.cartao b{display:block;font:800 34px/1.05 var(--titulo);color:var(--acc)}
+.cartao span{font-size:13.5px;color:var(--tx2);display:block;margin-top:4px}
+.cartao .explica{font-size:12px;margin-top:6px}
+.dica{font-size:14px;color:var(--tx2);border-left:3px solid var(--acc);padding-left:12px}
+.cena{scroll-margin-top:70px;padding:6px 0 10px;border-radius:10px;transition:background .3s}
+.cena.atual{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.cena h3{display:flex;align-items:center;gap:8px}
+.cena h3 .ir{font:600 12px var(--corpo);border:1px solid var(--borda);border-radius:999px;padding:1px 8px;color:var(--tx2);cursor:pointer;background:none}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+ol.passos{list-style:none;counter-reset:p;padding:0;margin:10px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+ol.passos li{counter-increment:p;background:var(--sup);border-radius:var(--r);padding:12px 12px 10px;font-size:13.5px;line-height:1.45;box-shadow:var(--sombra)}
+ol.passos li::before{content:counter(p);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--acc);color:var(--acc);font:800 13px var(--titulo);margin-bottom:6px}
+ol.passos li b{display:block;font-family:var(--titulo);font-size:15px;margin-bottom:2px}
+.linha-trab{list-style:none;padding:0;margin:12px 0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(200px,1fr);gap:10px;overflow-x:auto;scroll-snap-type:x mandatory}
+.linha-trab li{scroll-snap-align:start;background:var(--sup);border-radius:var(--r);padding:12px;font-size:13.5px;border-top:3px solid var(--borda)}
+.linha-trab li.este{border-top-color:var(--acc)}
+.linha-trab .ano{font:800 22px var(--titulo);color:var(--acc)}
+.linha-trab .rotulo{font-weight:700;display:block;margin-bottom:4px}
+.linha-trab .aberto{display:block;margin-top:6px;color:var(--tx2);font-size:12.5px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 6px}
+th,td{padding:6px 6px;text-align:right;border-bottom:1px solid var(--borda);vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:12px;letter-spacing:.05em;color:var(--tx2);text-transform:uppercase}
+td.destaque,th.destaque{background:color-mix(in srgb,var(--acc) 10%,transparent);font-weight:700}
+.tabela-dados td,.tabela-dados th{text-align:left}
+.fonte{font-size:12.5px;color:var(--tx2)}
+.barras{display:grid;gap:5px;margin:8px 0}
+.barra-linha{display:grid;grid-template-columns:minmax(110px,34%) 1fr 64px;gap:8px;align-items:center;font-size:13.5px}
+.barra-linha .trilho{height:12px;border-radius:6px;background:color-mix(in srgb,var(--borda) 55%,transparent);overflow:hidden}
+.barra-linha .barra{height:100%;border-radius:6px}
+.barra-linha span:last-child{text-align:right;font-weight:700}
+.empilhada{display:flex;height:26px;border-radius:7px;overflow:hidden;margin:4px 0 2px}
+.empilhada span{display:block;height:100%}
+.emp-rot{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-top:10px}
+svg.graf{width:100%;height:auto;display:block;color:var(--tx)}
+.abas{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.abas button{font:600 13px var(--corpo);border:1px solid var(--borda);background:var(--sup);color:var(--tx);border-radius:999px;padding:3px 12px;cursor:pointer}
+.abas button.ativo{background:var(--acc);border-color:var(--acc);color:var(--sobre)}
+details.formula{margin:6px 0 10px}
+details.formula summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--acc)}
+.eq{font:15px/1.5 ui-monospace,Consolas,monospace;background:var(--sup);border-radius:8px;padding:8px 12px;margin:8px 0;overflow-x:auto}
+.licao{border-left:4px solid var(--ouro)}
+.vis{display:grid;gap:12px}
+.vis a{display:grid;grid-template-columns:1fr auto;gap:4px 12px;text-decoration:none;color:var(--tx);background:var(--sup);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sombra);border:1px solid transparent;transition:border-color .2s}
+.vis a:hover{border-color:var(--acc)}
+.vis a b{font:800 17px var(--titulo)}
+.vis a small{grid-column:1;color:var(--tx2);font-size:13px}
+.vis a i{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-weight:800;color:var(--acc)}
+a.cita{color:inherit;text-decoration:underline dotted var(--acc);text-underline-offset:3px;cursor:pointer}
+.balao{position:absolute;z-index:30;max-width:340px;background:var(--sup);border:1px solid var(--borda);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:10px 12px;font-size:13px;line-height:1.45;display:none}
+.balao .botao-doi{display:inline-block;margin-top:6px;font-weight:700;font-size:12.5px;text-decoration:none;border:1px solid var(--acc);border-radius:999px;padding:1px 10px}
+ul.nota{padding-left:18px;font-size:14px}
+ul.nota li{margin-bottom:6px}
+ul.nota li:target{background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:6px}
+.rodape{padding:20px 32px 40px;font-size:13px;color:var(--tx2);border-top:1px solid var(--borda)}
+
+@media (max-width:899px){
+  .story{display:block}
+  .coluna-mapa{height:45vh;z-index:9}
+  .coluna-texto{border-left:0}
+  nav.menu{top:45vh}
+  details.controles{width:auto;right:12px;max-height:40vh;overflow:auto}
+  details.controles:not([open]){right:auto}
+  details.legenda{display:none}
+  .botao-expandir{display:block}
+  .coluna-mapa.tela-cheia{position:fixed;inset:0;height:100vh;z-index:40}
+  .coluna-mapa.tela-cheia details.legenda{display:block}
+  #legenda-cena{display:none}
+  .secao,.topo{padding-left:18px;padding-right:18px}
+  h1{font-size:27px}
+}
+@media (max-width:640px){ ol.passos{grid-template-columns:1fr 1fr} .numeros{grid-template-columns:1fr 1fr} .cartao b{font-size:28px} }
+@media (max-width:420px){ ol.passos{grid-template-columns:1fr} }
+@media (max-width:600px){
+  table.resp thead{display:none}
+  table.resp tr{display:block;border-bottom:1px solid var(--borda);padding:6px 0}
+  table.resp td{display:flex;justify-content:space-between;border:0;padding:2px 0;text-align:right}
+  table.resp td::before{content:attr(data-r);color:var(--tx2);font-weight:600;text-align:left;margin-right:10px}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} html{scroll-behavior:auto} }
+</style>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+</head>
+<body>
+<div class="story">
+  <div class="coluna-mapa" id="col-mapa">
+    <div id="mapa" aria-label="Mapa do corredor"></div>
+    <div id="mapa-b" aria-hidden="true"></div>
+    <div id="linha-div"></div>
+    <input type="range" id="divisor" min="0" max="100" step="0.5" value="50" aria-label="Posição da cortina de comparação">
+    <span class="rot-cortina" id="rot-a"></span><span class="rot-cortina" id="rot-b"></span>
+
+    <details class="flutua controles" open>
+      <summary>Camadas e linha do tempo</summary>
+      <div class="ctl"><label for="sel-camada">Camada</label>
+        <select id="sel-camada"></select></div>
+      <div class="ctl" id="ctl-ano"><label>Ano (uso e cobertura)</label>
+        <div class="linha-tempo"><button class="botao-play" id="play" aria-label="Animar 2014 a 2024">▶</button><span id="ano-v">2014</span>
+        <input type="range" id="ano" min="0" max="10" step="1" value="0" aria-label="Ano"></div></div>
+      <div class="ctl"><label for="sel-comparar">Comparar com (cortina)</label>
+        <select id="sel-comparar"><option value="">nenhuma</option></select></div>
+      <div class="ctl"><label for="opac">Opacidade da camada</label>
+        <input type="range" id="opac" min="0" max="100" value="85"></div>
+      <div class="ctl"><label><input type="checkbox" id="chk-sat" checked style="vertical-align:-2px"> Imagem de satélite</label></div>
+    </details>
+    <details class="flutua legenda" open><summary>Legenda</summary><div id="leg"></div></details>
+    <div class="flutua aviso-livre"><span>Mapa livre</span><button id="voltar-roteiro">Voltar ao roteiro</button></div>
+    <div class="flutua" id="legenda-cena"></div>
+    <button class="botao-expandir" id="expandir">Expandir mapa</button>
+  </div>
+
+  <main class="coluna-texto">
+    <header class="topo">
+      <div class="kicker">Corredor Ecológico da Bacia do Rio São Lourenço · Mato Grosso</div>
+      <h1>O corredor em três camadas<span class="selo">2014–2024</span></h1>
+      <p class="sub">O que mudou no uso da terra, como os remanescentes se fragmentaram e perderam conectividade, e quanto da estrutura arbórea cada mapa global de altura do dossel consegue ver. Resultados de três estudos sobre o mesmo corredor, entre o planalto do Cerrado e a planície do Pantanal.</p>
+      <p class="sub" style="margin-top:0">David Albuquerque Aranha · Universidade Federal de Rondonópolis (UFR) · <a href="https://orcid.org/0009-0005-1631-1676">ORCID 0009-0005-1631-1676</a></p>
+      <svg class="vento" viewBox="0 0 480 24" preserveAspectRatio="none"><path d="M0 12 Q120 3 240 12 T480 12"/></svg>
+    </header>
+    <nav class="menu" aria-label="Seções">
+      <a href="#inicio">Início</a><a href="#contexto">Contexto</a><a href="#dados">Dados</a><a href="#metodo">Método</a>
+      <a href="#uso">Uso da terra</a><a href="#fragmentacao">Fragmentação</a><a href="#dossel">Dossel</a><a href="#sintese">Síntese</a>
+      <a href="#visualizadores">Visualizadores 3D</a><a href="#limitacoes">Limitações</a><a href="#referencias">Referências</a>
+    </nav>
+
+    <section class="secao" id="inicio" aria-label="Números principais">
+      <div class="cena" data-cena="inicio">
+      <div class="numeros">
+        <div class="cartao"><b class="num" data-conta="nat_var" data-d="1" data-suf="%"></b><span>de vegetação nativa entre 2014 e 2024</span><span class="explica">{{nat14|0}} → {{nat24|0}} ha (MapBiomas Col. 11)</span></div>
+        <div class="cartao"><b class="num" data-conta="sup_total" data-d="0"></b><span>hectares de vegetação nativa suprimidos</span><span class="explica">e {{reg_total|0}} ha regenerados no mesmo período</span></div>
+        <div class="cartao"><b class="num" data-conta="eca_var" data-d="1" data-suf="%"></b><span>de conectividade (ECA, 1,5 km)</span><span class="explica">contra {{hab_var|1}}% de área de habitat</span></div>
+        <div class="cartao"><b class="num" data-conta="icea_meta" data-d="2"></b><span>ICEA médio com o mapa de menor erro do índice (META)</span><span class="explica">o mesmo índice vai a {{icea_lang|2}} com o LANG</span></div>
+      </div>
+      <p class="dica"><b>O mapa acompanha o texto.</b> Ao rolar, cada trecho muda a camada, o ano e o enquadramento. Mexer no mapa (arrastar, aproximar, trocar a camada) deixa o mapa livre até a próxima seção. A cortina compara duas camadas lado a lado: arraste a barra do meio.</p>
+      </div>
+    </section>
+
+    <section class="secao" id="contexto">
+      <svg class="vento" viewBox="0 0 480 24" preserveAspectRatio="none"><path d="M0 12 Q120 3 240 12 T480 12"/></svg>
+      <h2>Contexto</h2>
+      <div class="cena" data-cena="contexto">
+      <p>O Corredor Ecológico da Bacia do Rio São Lourenço tem cerca de {{corredor_mil|0}} mil hectares no sul de Mato Grosso. Ele liga o planalto do Cerrado, onde nascem os rios, à planície do Pantanal. O Cerrado já perdeu boa parte da vegetação nativa e é tratado como prioridade de conservação <a class="cita" data-ref="strassburg2017">(Strassburg et al., 2017)</a>. Num corredor, porém, a área de vegetação conta só metade da história: importa também como os remanescentes se distribuem, se ainda se ligam e que estrutura têm.</p>
+      <p>O projeto lê o mesmo corredor em três camadas, cada uma com sua pergunta:</p>
+      <ol class="passos">
+        <li><b>Uso da terra</b>Quanto de vegetação nativa foi suprimido e regenerado de 2014 a 2024, para onde foi e onde se concentrou?</li>
+        <li><b>Fragmentação</b>A conectividade caiu no mesmo ritmo da área de habitat, ou mais rápido? Que fragmentos sustentam a rede?</li>
+        <li><b>Dossel</b>Qual mapa global de altura do dossel (LANG, GEDI ou META) representa melhor a estrutura arbórea do corredor?</li>
+      </ol>
+      </div>
+      <h3>Trabalhos relacionados</h3>
+      <p class="fonte">Cada marco abriu um caminho que este projeto usa. Role para o lado.</p>
+      <ol class="linha-trab">
+        <li><span class="ano">2007</span><span class="rotulo">A conectividade como número</span>O índice PC mede a disponibilidade de habitat considerando as ligações entre fragmentos <a class="cita" data-ref="saura2007">(Saura &amp; Pascual-Hortal, 2007)</a>. O ECA traduz o PC em hectares <a class="cita" data-ref="saura2011eca">(Saura et al., 2011)</a>.<span class="aberto">Usado aqui: ECA ano a ano e dPC por fragmento →</span></li>
+        <li><span class="ano">2020</span><span class="rotulo">Mapas anuais a 30 m</span>O MapBiomas reconstruiu o uso e a cobertura de todos os biomas brasileiros com o acervo Landsat <a class="cita" data-ref="souza2020">(Souza et al., 2020)</a>.<span class="aberto">Usado aqui: série 2014–2024 da Coleção 11 →</span></li>
+        <li><span class="ano">2021–24</span><span class="rotulo">Altura do dossel para o planeta</span>Três mapas globais com métodos distintos: Landsat + GEDI <a class="cita" data-ref="potapov2021">(Potapov et al., 2021)</a>, Sentinel-2 + GEDI <a class="cita" data-ref="lang2023">(Lang et al., 2023)</a> e imagens de 1 m <a class="cita" data-ref="tolan2024">(Tolan et al., 2024)</a>.<span class="aberto">Em aberto: qual deles serve ao Cerrado savânico? →</span></li>
+        <li class="este"><span class="ano">2026</span><span class="rotulo">Este projeto</span>Junta as três leituras no mesmo recorte: perda de área, perda de conectividade e estrutura do dossel, com o lidar GEDI como referência <a class="cita" data-ref="dubayah2020">(Dubayah et al., 2020)</a>.<span class="aberto">Resultados nas próximas seções ↓</span></li>
+      </ol>
+    </section>
+
+    <section class="secao" id="dados">
+      <svg class="vento" viewBox="0 0 480 24" preserveAspectRatio="none"><path d="M0 12 Q120 3 240 12 T480 12"/></svg>
+      <h2>Dados</h2>
+      <div class="cena" data-cena="dados">
+      <p>Todos os dados de entrada são públicos. O processamento foi feito no Google Earth Engine <a class="cita" data-ref="gorelick2017">(Gorelick et al., 2017)</a> e em Python.</p>
+      <table class="tabela-dados resp">
+        <thead><tr><th>Dado</th><th>Fonte</th><th>Resolução</th><th>Uso</th></tr></thead>
+        <tbody>
+          <tr><td data-r="Dado">Uso e cobertura da terra</td><td data-r="Fonte"><a href="https://brasil.mapbiomas.org">MapBiomas Coleção 11</a></td><td data-r="Resolução">30 m, anual</td><td data-r="Uso">série 2014–2024, transições, habitat</td></tr>
+          <tr><td data-r="Dado">Altura do dossel LANG</td><td data-r="Fonte">ETH, Sentinel-2 + GEDI <a class="cita" data-ref="lang2023">(2023)</a></td><td data-r="Resolução">10 m, 2020</td><td data-r="Uso">ICEA</td></tr>
+          <tr><td data-r="Dado">Altura do dossel GEDI</td><td data-r="Fonte"><a href="https://glad.umd.edu/dataset/gedi">GLAD/UMD</a>, Landsat + GEDI <a class="cita" data-ref="potapov2021">(2021)</a></td><td data-r="Resolução">30 m, 2019</td><td data-r="Uso">ICEA</td></tr>
+          <tr><td data-r="Dado">Altura do dossel META</td><td data-r="Fonte"><a href="https://registry.opendata.aws/dataforgood-fb-forests/">Meta e WRI</a>, imagens de 1 m <a class="cita" data-ref="tolan2024">(2024)</a></td><td data-r="Resolução">1 m</td><td data-r="Uso">ICEA</td></tr>
+          <tr><td data-r="Dado">Lidar GEDI L2A e L2B</td><td data-r="Fonte">NASA, <a href="https://doi.org/10.5067/GEDI/GEDI02_A.002">L2A</a> e <a href="https://doi.org/10.5067/GEDI/GEDI02_B.002">L2B</a> v002</td><td data-r="Resolução">pegadas de 25 m, 2019–2020</td><td data-r="Uso">referência: {{n_pegadas|0}} pegadas na amostra comum</td></tr>
+          <tr><td data-r="Dado">Relevo e imagem de fundo</td><td data-r="Fonte">AWS Terrain Tiles (SRTM) e Esri World Imagery</td><td data-r="Resolução">–</td><td data-r="Uso">visualização</td></tr>
+        </tbody>
+      </table>
+      <p class="fonte">Os dados e o código da análise de fragmentação estão no Zenodo <a class="cita" data-ref="aranha2026zenodo">(Aranha, 2026)</a>. Os produtos de origem mantêm as licenças dos seus autores.</p>
+      </div>
+    </section>
+
+    <section class="secao" id="metodo">
+      <svg class="vento" viewBox="0 0 480 24" preserveAspectRatio="none"><path d="M0 12 Q120 3 240 12 T480 12"/></svg>
+      <h2>Método</h2>
+      <div class="cena" data-cena="metodo-uso">
+      <h3>1 · Uso da terra</h3>
+      <ol class="passos">
+        <li><b>Recorte</b>Mapas anuais do MapBiomas de 2014 a 2024 no limite do corredor.</li>
+        <li><b>Grupos</b>Nativa (floresta, savana, campo, campo alagado, afloramento), água e uso antrópico.</li>
+        <li><b>Transições</b>Supressão: nativa no ano anterior e antrópica no seguinte. Regeneração: o inverso. Matriz 2014 → 2024.</li>
+      </ol>
+      </div>
+      <div class="cena" data-cena="metodo-frag">
+      <h3>2 · Fragmentação e conectividade</h3>
+      <ol class="passos">
+        <li><b>Habitat</b>Floresta, savana, campo alagado e formação campestre do MapBiomas.</li>
+        <li><b>Morfologia</b>Núcleo (a mais de 90 m da borda), borda e ilhota, ao modo do MSPA <a class="cita" data-ref="soille2009">(Soille &amp; Vogt, 2009)</a>.</li>
+        <li><b>Rede</b>Fragmentos de ao menos {{min_no|0}} ha viram nós de um grafo. PC e ECA a 200, 500, 1.500 e 5.000 m.</li>
+        <li><b>Importância</b>dPC de cada fragmento, decomposto em área própria, fluxo e papel de conector <a class="cita" data-ref="saura2007">(Saura &amp; Pascual-Hortal, 2007)</a>.</li>
+        <li><b>Processos</b>Em células de 5 km, o processo espacial dominante (dissecação, atrição etc.) <a class="cita" data-ref="bogaert2004">(Bogaert et al., 2004)</a>.</li>
+        <li><b>Perda</b>Taxa de perda por distância da borda, tamanho do fragmento e fisionomia.</li>
+      </ol>
+      <details class="formula"><summary>Ver fórmulas do PC e do ECA</summary>
+        <div class="eq">PC = Σᵢ Σⱼ aᵢ · aⱼ · p*ᵢⱼ / A²<br>ECA = √( Σᵢ Σⱼ aᵢ · aⱼ · p*ᵢⱼ )</div>
+        <p class="fonte">aᵢ, aⱼ: área dos fragmentos; A: área do corredor; p*ᵢⱼ: maior produto de probabilidades de dispersão no caminho entre i e j, com decaimento exponencial (p = 0,5 na distância de referência).</p></details>
+      </div>
+      <div class="cena" data-cena="metodo-dossel">
+      <h3>3 · Estrutura do dossel (ICEA)</h3>
+      <ol class="passos">
+        <li><b>Grade comum</b>Os três mapas de altura agregados a 30 m: fração da célula com dossel ≥ 5 m (fc) e altura média desse dossel (hd).</li>
+        <li><b>Índice</b>ICEA de 0 (sem dossel arbóreo) a 1 (dossel fechado e alto).</li>
+        <li><b>Validação</b>Contra pegadas do lidar GEDI: altura RH98 e cobertura acima de 5 m, com RMSE, viés, kappa e CCC <a class="cita" data-ref="lin1989">(Lin, 1989)</a>.</li>
+      </ol>
+      <details class="formula"><summary>Ver fórmula do ICEA</summary>
+        <div class="eq">ICEA = fc × min(hd / H_REF, 1)      H_REF = {{h_ref|0}} m<br>ICEA_ref = cover_z1 × min(RH98 / H_REF, 1)</div>
+        <p class="fonte">H_REF é a altura de um dossel pleno de cerradão e mata de galeria <a class="cita" data-ref="ribeiro2008">(Ribeiro &amp; Walter, 2008)</a>, valor de trabalho testado com 10 e 20 m.</p></details>
+      </div>
+    </section>
+
+    <section class="secao" id="uso">
+      <svg class="vento" viewBox="0 0 480 24" preserveAspectRatio="none"><path d="M0 12 Q120 3 240 12 T480 12"/></svg>
+      <h2>Uso da terra, 2014–2024</h2>
+      <div class="cena" data-cena="uso-tempo">
+      <h3>A vegetação nativa recuou {{nat_var_abs|1}}% <button class="ir" data-ir="uso-tempo">ver no mapa</button></h3>
+      <p>O corredor tinha {{nat14|0}} ha de vegetação nativa em 2014 e {{nat24|0}} ha em 2024. A perda líquida foi de {{nat_liq|0}} ha. O mapa anima a série ano a ano.</p>
+      <div id="g-nativa"></div>
+      <p class="fonte">Vegetação nativa por ano (ha). Fonte: MapBiomas Coleção 11.</p>
+      </div>
+      <div class="cena" data-cena="uso-mudanca">
+      <h3>{{sup_total|0}} ha suprimidos, {{reg_total|0}} ha regenerados <button class="ir" data-ir="uso-mudanca">ver no mapa</button></h3>
+      <p>A regeneração repôs {{reg_sobre_sup|0}}% do que foi suprimido. As barras mostram a supressão (vermelho) e a regeneração (azul) de cada ano.</p>
+      <div id="g-suprege"></div>
+      <h3>Para onde foi a vegetação suprimida</h3>
+      <div class="barras" id="b-destino"></div>
+      <p class="fonte">Classe de 2024 dos pixels nativos em 2014 que viraram uso antrópico (matriz de transição 2014 → 2024).</p>
+      </div>
+      <div class="cena" data-cena="uso-cortina">
+      <h3>2014 × 2024 lado a lado <button class="ir" data-ir="uso-cortina">ver no mapa</button></h3>
+      <p>A cortina mostra 2014 à esquerda e 2024 à direita. Arraste a barra para comparar.</p>
+      <h3>Onde mais se suprimiu</h3>
+      <div class="barras" id="b-municipios"></div>
+      <p class="fonte" id="t-compart"></p>
+      </div>
+    </section>
+
+    <section class="secao" id="fragmentacao">
+      <svg class="vento" viewBox="0 0 480 24" preserveAspectRatio="none"><path d="M0 12 Q120 3 240 12 T480 12"/></svg>
+      <h2>Fragmentação e conectividade</h2>
+      <div class="cena" data-cena="frag-morf">
+      <h3>Núcleo, borda e ilhota <button class="ir" data-ir="frag-morf">ver no mapa</button></h3>
+      <p>O habitat passou de {{hab14|0}} ha para {{hab24|0}} ha ({{hab_var|1}}%). O núcleo, a mais de 90 m da borda, era {{nuc14|1}}% do habitat em 2014 e {{nuc24|1}}% em 2024. O número de fragmentos foi de {{np14|0}} para {{np24|0}}.</p>
+      <div id="e-morf"></div>
+      </div>
+      <div class="cena" data-cena="frag-eca">
+      <h3>A conectividade caiu mais rápido que a área <button class="ir" data-ir="frag-eca">ver no mapa</button></h3>
+      <p>O ECA a 1,5 km caiu {{eca_var_abs|1}}%, de {{eca14|0}} para {{eca24|0}} ha, enquanto a área de habitat caiu {{hab_var_abs|1}}%. Em {{cel_meff|0}} das {{cel_perda|0}} células de 5 km com perda, a malha efetiva caiu mais que o habitat (razão mediana de {{razao|2}}).</p>
+      <div class="abas" id="abas-eca"></div>
+      <div id="g-eca"></div>
+      <p class="fonte">ECA em % do habitat, por distância de dispersão. Fonte: B01_eca_anual.csv.</p>
+      </div>
+      <div class="cena" data-cena="frag-perda">
+      <h3>A perda se concentrou na borda <button class="ir" data-ir="frag-perda">ver no mapa</button></h3>
+      <p>A perda bruta foi de {{perda_bruta|0}} ha. A faixa até 90 m da borda tinha {{hab90|1}}% do habitat em 2014 e concentrou {{perda90|1}}% da perda. A savana respondeu por {{sav_pct|1}}% da perda e encolheu {{sav_var_abs|1}}%.</p>
+      <div class="abas" id="abas-perda"></div>
+      <div class="barras" id="b-perda"></div>
+      <p class="fonte">Taxa de perda 2014 → 2024 (% do habitat da classe). Fonte: E01_taxas_perda.csv.</p>
+      </div>
+      <div class="cena" data-cena="frag-proc">
+      <h3>Dissecação e atrição dominam <button class="ir" data-ir="frag-proc">ver no mapa</button></h3>
+      <p>Entre as {{celulas|0}} células de 5 km, o processo mais comum foi a dissecação ({{p_dis|0}} células), seguida da atrição ({{p_atr|0}}): o habitat é cortado por novas vias e áreas abertas e encolhe <a class="cita" data-ref="bogaert2004">(Bogaert et al., 2004)</a>.</p>
+      <div class="barras" id="b-proc"></div>
+      </div>
+      <div class="cena" data-cena="frag-dpc">
+      <h3>Poucos fragmentos sustentam a rede <button class="ir" data-ir="frag-dpc">ver no mapa</button></h3>
+      <p>A cor mostra o dPC de cada fragmento em 2024 (escala logarítmica): quanto a conectividade cairia sem ele. Os maiores conectores:</p>
+      <table class="resp" id="t-conectores"></table>
+      </div>
+      <div class="cena" data-cena="frag-cortina">
+      <h3>2014 × 2024 <button class="ir" data-ir="frag-cortina">ver no mapa</button></h3>
+      <p>Morfologia de 2014 à esquerda e de 2024 à direita. As ilhotas e as bordas avançam sobre o núcleo.</p>
+      </div>
+    </section>
+
+    <section class="secao" id="dossel">
+      <svg class="vento" viewBox="0 0 480 24" preserveAspectRatio="none"><path d="M0 12 Q120 3 240 12 T480 12"/></svg>
+      <h2>Estrutura do dossel (ICEA)</h2>
+      <div class="cena" data-cena="dossel-lang">
+      <h3>O mesmo corredor, três dosséis <button class="ir" data-ir="dossel-lang">ver no mapa</button></h3>
+      <p>O ICEA médio do corredor vai de {{icea_meta|3}} (META) a {{icea_lang|3}} (LANG), conforme o mapa de altura usado. A área com dossel acima de 13 m muda ainda mais:</p>
+      <div id="e-estratos"></div>
+      <p class="fonte">Área por estrato de altura (ha), &lt; 2 m · 2–13 m · &gt; 13 m. Fonte: T07.</p>
+      </div>
+      <div class="cena" data-cena="dossel-valida">
+      <h3>Quem acerta o lidar <button class="ir" data-ir="dossel-valida">ver no mapa</button></h3>
+      <p>Nas {{n_pegadas|0}} pegadas GEDI da amostra comum, nenhum produto vence em tudo. O LANG tem o maior kappa da presença de dossel ≥ 5 m e o maior CCC da altura. O META tem o menor RMSE do ICEA e o maior CCC do índice.</p>
+      <table class="resp" id="t-icea"></table>
+      <p class="fonte">META: estatística máxima dos pixels de 1 m na pegada. Destaque: melhor valor da linha.</p>
+      </div>
+      <div class="cena" data-cena="dossel-cortina">
+      <h3>LANG × META <button class="ir" data-ir="dossel-cortina">ver no mapa</button></h3>
+      <p>Na cortina, LANG à esquerda e META à direita. O LANG enxerga dossel alto em boa parte do corredor. O META, com pixels de 1 m, separa as copas das clareiras e dá um índice mais baixo.</p>
+      <div class="cartao-texto licao"><b>Erro baixo na altura não garante um bom índice.</b> O LANG tem RMSE de altura próximo dos outros ({{rmse_lang|1}} m), mas o maior erro do ICEA ({{rmse_icea_lang|3}}). O índice depende também da fração de cobertura, que o LANG superestima onde o dossel é aberto.</div>
+      </div>
+    </section>
+
+    <section class="secao" id="sintese">
+      <svg class="vento" viewBox="0 0 480 24" preserveAspectRatio="none"><path d="M0 12 Q120 3 240 12 T480 12"/></svg>
+      <h2>Síntese</h2>
+      <div class="cena" data-cena="sintese">
+      <div class="grade">
+        <div class="cartao-texto"><b>Área</b><p>O corredor perdeu {{nat_var_abs|1}}% da vegetação nativa em dez anos. A regeneração existe, mas repôs {{reg_sobre_sup|0}}% do suprimido.</p></div>
+        <div class="cartao-texto"><b>Rede</b><p>A conectividade caiu quase o dobro da área. A perda se concentrou nas bordas e na savana, e a dissecação foi o processo dominante.</p></div>
+        <div class="cartao-texto"><b>Estrutura</b><p>A escolha do mapa de altura muda o diagnóstico: o ICEA médio varia mais de duas vezes entre os produtos.</p></div>
+      </div>
+      <p style="margin-top:14px">Juntas, as três leituras sugerem que a gestão do corredor olhe além da área de vegetação: proteger os conectores, conter a perda nas bordas e escolher com cuidado o mapa de dossel usado para medir estrutura.</p>
+      </div>
+    </section>
+
+    <section class="secao" id="visualizadores">
+      <svg class="vento" viewBox="0 0 480 24" preserveAspectRatio="none"><path d="M0 12 Q120 3 240 12 T480 12"/></svg>
+      <h2>Visualizadores 3D</h2>
+      <p>Cada estudo tem um visualizador em 3D sobre o relevo real, com janelas de detalhe a 30 m, tour guiado e gravação de vídeo.</p>
+      <div class="vis">
+        <a href="https://bonnexd01.github.io/lulc-3d-bhsl/"><b>Corredor no tempo</b><small>Uso e cobertura 2014–2024 com linha do tempo, supressão e regeneração</small><i>abrir ↗</i></a>
+        <a href="https://bonnexd01.github.io/fragconn-3d-bhsl/"><b>Remanescentes em 3D</b><small>Núcleo, borda e ilhota, processos de Bogaert e grafo de conectividade</small><i>abrir ↗</i></a>
+        <a href="https://bonnexd01.github.io/icea-canopy-3d-bhsl/"><b>Dossel em 3D</b><small>ICEA dos três mapas de altura e pegadas do lidar GEDI</small><i>abrir ↗</i></a>
+      </div>
+    </section>
+
+    <section class="secao" id="limitacoes">
+      <svg class="vento" viewBox="0 0 480 24" preserveAspectRatio="none"><path d="M0 12 Q120 3 240 12 T480 12"/></svg>
+      <h2>Limitações</h2>
+      <ul>
+        <li>O uso da terra vem do MapBiomas, com o erro de classificação próprio da coleção. Não houve verificação de campo.</li>
+        <li>A conectividade é estrutural: a dispersão é modelada pela distância, sem custo de travessia por tipo de uso.</li>
+        <li>Os três mapas de altura usaram GEDI no treino ou na calibração. A referência não é totalmente independente.</li>
+        <li>A posição das pegadas GEDI tem erro de cerca de 10 m e as datas dos produtos não coincidem.</li>
+        <li>H_REF = 15 m é um valor de trabalho. A ordem dos produtos se manteve com 10 e 20 m.</li>
+        <li>As camadas desta página foram reamostradas para cerca de 60 m. Para análise, use os GeoTIFFs originais.</li>
+      </ul>
+    </section>
+
+    <section class="secao" id="referencias">
+      <svg class="vento" viewBox="0 0 480 24" preserveAspectRatio="none"><path d="M0 12 Q120 3 240 12 T480 12"/></svg>
+      <h2>Referências</h2>
+      <ul class="nota" id="lista-ref"></ul>
+      <h3>Créditos</h3>
+      <p class="fonte">Autor: David Albuquerque Aranha, Programa de Pós-Graduação em Geografia, Universidade Federal de Rondonópolis (UFR). Página e visualizadores desenvolvidos com assistência do Claude (Anthropic). Visual inspirado em <a href="https://github.com/linaq11/lidar-mangrove-canopy">lidar-mangrove-canopy</a>.</p>
+    </section>
+    <footer class="rodape">Código: MIT. Dados derivados: CC BY 4.0, com atribuição ao Projeto MapBiomas, à NASA (GEDI), ao ETH Zürich, ao GLAD/UMD e à Meta e WRI. Imagens © Esri, Maxar, Earthstar Geographics. <a href="https://github.com/bonnexd01/lulc-3d-bhsl/tree/main/apresentacao">Código no GitHub</a>.</footer>
+  </main>
+</div>
+<div class="balao" id="balao" role="dialog"></div>
+
+<script>window.DADOS = /*__DADOS__*/null;</script>
+<script>
+(() => {
+const D = window.DADOS, L = D.lulc, F = D.frag, I = D.icea, P = I.produtos, ANOS = D.anos, NA = ANOS.length;
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 0) => (v == null || !isFinite(v)) ? '–' : v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const reduzMov = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- valores derivados (todos calculados dos dados) ----------
+const n14 = L.nativa_ano[0], n24 = L.nativa_ano[NA - 1];
+const V = {
+  nat14: n14, nat24: n24, nat_liq: n14 - n24, nat_var: 100 * (n24 - n14) / n14, nat_var_abs: 100 * (n14 - n24) / n14,
+  sup_total: L.sup_total, reg_total: L.reg_total, reg_sobre_sup: 100 * L.reg_total / L.sup_total,
+  hab14: F.habitat['2014'], hab24: F.habitat['2024'], hab_var: 100 * (F.habitat['2024'] - F.habitat['2014']) / F.habitat['2014'],
+  eca14: F.eca1500['2014'], eca24: F.eca1500['2024'], eca_var: F.eca_var_pct['1500'],
+  nuc14: F.nucleo_pct['2014'], nuc24: F.nucleo_pct['2024'], np14: F.np['2014'], np24: F.np['2024'],
+  cel_meff: F.celulas_meff_cai, cel_perda: F.celulas_perda, razao: F.mediana_razao, perda_bruta: F.perda_bruta_ha,
+  hab90: F.habitat_ate90_pct, perda90: F.perda_ate90_pct, sav_pct: F.savana_pct_perda, sav_var_abs: -F.savana[2],
+  celulas: F.celulas, p_dis: F.processos.dissecacao, p_atr: F.processos.atricao, min_no: F.min_no_ha, corredor_mil: F.corredor_ha / 1000,
+  icea_lang: P.lang.icea_medio, icea_meta: P.meta.icea_medio, n_pegadas: I.n_pegadas, h_ref: I.h_ref,
+  rmse_lang: P.lang.rmse, rmse_icea_lang: P.lang.rmse_icea,
+};
+V.hab_var_abs = -V.hab_var; V.eca_var_abs = -V.eca_var;
+// troca {{chave|casas}} pelo valor formatado, só em nós de texto
+const tw = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+for (let n; (n = tw.nextNode());) if (n.nodeValue.includes('{{')) n.nodeValue = n.nodeValue.replace(/\{\{(\w+)\|(\d)\}\}/g, (_, k, d) => fmt(V[k], +d));
+
+// cartões com contagem
+const cartoes = [...document.querySelectorAll('[data-conta]')];
+function contar(el) {
+  const alvo = V[el.dataset.conta], d = +el.dataset.d, suf = el.dataset.suf || '', t0 = performance.now(), dur = reduzMov ? 0 : 1200;
+  const passo = t => { const u = dur ? Math.min(1, (t - t0) / dur) : 1, e = 1 - Math.pow(1 - u, 3); el.textContent = fmt(alvo * e, d) + suf; if (u < 1) requestAnimationFrame(passo); };
+  requestAnimationFrame(passo);
+}
+const obsConta = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { contar(e.target); obsConta.unobserve(e.target); } }), { threshold: .4 });
+cartoes.forEach(c => { c.textContent = '–'; obsConta.observe(c); });
+
+// ---------- gráficos (SVG e CSS, sem biblioteca) ----------
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function linha(el, xs, series, o = {}) {
+  const W = 560, H = o.h || 190, l = 58, r = 14, t = 12, b = 26;
+  const todos = series.flatMap(s => s.v), mn = o.min ?? Math.min(...todos), mx = o.max ?? Math.max(...todos), pad = (mx - mn) * .08 || 1;
+  const y0 = mn - pad, y1 = mx + pad, X = i => l + i * (W - l - r) / (xs.length - 1), Y = v => t + (1 - (v - y0) / (y1 - y0)) * (H - t - b);
+  let s = `<svg class="graf" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria || ''}">`;
+  for (let k = 0; k <= 3; k++) { const v = y0 + (y1 - y0) * k / 3; s += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${l - 6}" y="${Y(v) + 4}" font-size="11" text-anchor="end" fill="currentColor" fill-opacity=".65">${o.fy ? o.fy(v) : fmt(v)}</text>`; }
+  xs.forEach((x, i) => { if (i % (o.passoX || 1) === 0 || i === xs.length - 1) s += `<text x="${X(i)}" y="${H - 6}" font-size="11" text-anchor="middle" fill="currentColor" fill-opacity=".65">${x}</text>`; });
+  series.forEach(se => {
+    s += `<polyline fill="none" stroke="${se.cor}" stroke-width="2.5" points="${se.v.map((v, i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}"/>`;
+    se.v.forEach((v, i) => s += `<circle cx="${X(i)}" cy="${Y(v)}" r="3.2" fill="${se.cor}"><title>${se.nome} · ${xs[i]}: ${o.fy ? o.fy(v) : fmt(v)}</title></circle>`);
+    if (series.length > 1) s += `<text x="${X(se.v.length - 1) - 4}" y="${Y(se.v[se.v.length - 1]) - 8}" font-size="11" font-weight="700" text-anchor="end" fill="${se.cor}">${se.nome}</text>`;
+  });
+  el.innerHTML = s + '</svg>';
+}
+function colunas(el, xs, pares, o = {}) {
+  const W = 560, H = 170, l = 58, r = 14, t = 10, b = 26, mx = Math.max(...pares.flatMap(p => p.v)), n = xs.length, bw = (W - l - r) / n * .36;
+  const X = i => l + (i + .5) * (W - l - r) / n, Y = v => t + (1 - v / mx) * (H - t - b);
+  let s = `<svg class="graf" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria || ''}">`;
+  for (let k = 0; k <= 2; k++) { const v = mx * k / 2; s += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${l - 6}" y="${Y(v) + 4}" font-size="11" text-anchor="end" fill="currentColor" fill-opacity=".65">${fmt(v)}</text>`; }
+  xs.forEach((x, i) => { s += `<text x="${X(i)}" y="${H - 6}" font-size="10.5" text-anchor="middle" fill="currentColor" fill-opacity=".65">${x}</text>`;
+    pares.forEach((p, j) => { const v = p.v[i]; s += `<rect x="${(X(i) + (j - pares.length / 2) * bw).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${(bw - 1).toFixed(1)}" height="${(H - b - Y(v)).toFixed(1)}" fill="${p.cor}"><title>${p.nome} ${x}: ${fmt(v)} ha</title></rect>`; }); });
+  s += pares.map((p, j) => `<rect x="${l + 8 + j * 120}" y="${t}" width="9" height="9" fill="${p.cor}"/><text x="${l + 21 + j * 120}" y="${t + 8}" font-size="11" fill="currentColor">${p.nome}</text>`).join('');
+  el.innerHTML = s + '</svg>';
+}
+function barras(el, itens, suf = '', d = 0) {
+  const mx = Math.max(...itens.map(i => i[1]));
+  el.innerHTML = itens.map(([rot, v, cor, txt]) => `<div class="barra-linha"><span title="${rot}">${cor ? `<i class="sw" style="display:inline-block;background:${cor};vertical-align:-1px;margin-right:6px"></i>` : ''}${rot}</span><div class="trilho"><div class="barra" style="width:${Math.max(1.5, 100 * v / mx)}%;background:${cor || 'var(--acc)'}"></div></div><span>${txt ?? fmt(v, d) + suf}</span></div>`).join('');
+}
+function empilhada(el, linhas, cores, rotulos) {
+  el.innerHTML = linhas.map(([nome, vals]) => { const tot = vals.reduce((a, b) => a + b, 0);
+    return `<div class="emp-rot"><span>${nome}</span><span class="fonte">${fmt(tot)} ha com dado</span></div><div class="empilhada">${vals.map((v, i) => `<span style="width:${100 * v / tot}%;background:${cores[i]}" title="${rotulos[i]}: ${fmt(v)} ha (${fmt(100 * v / tot, 1)}%)"></span>`).join('')}</div>`; }).join('')
+    + `<div class="fonte" style="margin-top:6px">${rotulos.map((r, i) => `<i class="sw" style="display:inline-block;background:${cores[i]};vertical-align:-1px"></i> ${r}`).join(' &nbsp; ')}</div>`;
+}
+
+linha($('g-nativa'), ANOS, [{ nome: 'Nativa', cor: '#1f8d49', v: L.nativa_ano }], { fy: v => fmt(v / 1000, 0) + ' mil', aria: 'Vegetação nativa por ano', passoX: 2 });
+colunas($('g-suprege'), ANOS.slice(1).map((a, i) => `${String(ANOS[i]).slice(2)}→${String(a).slice(2)}`), [{ nome: 'supressão', cor: '#d7191c', v: L.sup_ano }, { nome: 'regeneração', cor: '#4fb3e8', v: L.reg_ano }], { aria: 'Supressão e regeneração por ano' });
+const nomeCl = c => (L.classes.find(x => x[0] === c) || [c, 'classe ' + c, '#999'])[1], corCl = c => (L.classes.find(x => x[0] === c) || [0, 0, '#999'])[2];
+barras($('b-destino'), L.destino.map(([c, ha, p]) => [nomeCl(c), ha, corCl(c), fmt(p, 1) + '%']));
+barras($('b-municipios'), L.municipios.map(([m, s]) => [m, s, '#d7191c']), ' ha');
+$('t-compart').textContent = `Por compartimento: ${fmt(L.compartimento['Planície'][0])} ha suprimidos na planície e ${fmt(L.compartimento['Planalto'][0])} ha no planalto (cota de 400 m no SRTM).`;
+const MORF_COR = ['#2f9a6a', '#c9d66b', '#f39a3b'], MORF_NOME = ['núcleo (> 90 m)', 'borda (≤ 90 m)', 'ilhota (sem núcleo)'];
+empilhada($('e-morf'), ['2014', '2024'].map(y => [y, ['nucleo', 'borda', 'ilhota'].map(k => F.morf[y][k])]), MORF_COR, MORF_NOME);
+const dists = Object.keys(F.eca_pct), corDist = ['#8cc35a', '#2f9a6a', '#1f6b5c', '#123a3f'];
+function graficoECA(sel) {
+  $('abas-eca').innerHTML = ['todas', ...dists].map(d => `<button class="${d === sel ? 'ativo' : ''}" data-d="${d}">${d === 'todas' ? 'todas' : fmt(+d) + ' m'}</button>`).join('');
+  const ss = (sel === 'todas' ? dists : [sel]).map(d => ({ nome: fmt(+d) + ' m', cor: corDist[dists.indexOf(d)], v: F.eca_pct[d] }));
+  linha($('g-eca'), ANOS, ss, { fy: v => fmt(v, 0) + '%', aria: 'ECA por ano', passoX: 2 });
+}
+$('abas-eca').addEventListener('click', e => { const b = e.target.closest('button'); if (b) graficoECA(b.dataset.d); });
+graficoECA('1500');
+const PERDA_ABAS = { borda: ['distância da borda (m)', F.perda_borda.map(([c, v]) => [c + ' m', v])], tamanho: ['tamanho do fragmento (ha)', F.perda_tamanho.map(([c, v]) => [c + ' ha', v])], fisio: ['fisionomia', F.perda_fisio.map(([c, v]) => [c, v])] };
+function barrasPerda(k) {
+  $('abas-perda').innerHTML = Object.entries(PERDA_ABAS).map(([kk, [rot]]) => `<button class="${kk === k ? 'ativo' : ''}" data-k="${kk}">${rot}</button>`).join('');
+  barras($('b-perda'), PERDA_ABAS[k][1].map(([c, v]) => [c, v, '#e0584f']), '%', 1);
+}
+$('abas-perda').addEventListener('click', e => { const b = e.target.closest('button'); if (b) barrasPerda(b.dataset.k); });
+barrasPerda('borda');
+const PROC_CH = ['agregacao', 'atricao', 'criacao', 'dissecacao', 'ampliacao', 'fragmentacao', 'perfuracao', 'encolhimento', 'estavel'];
+barras($('b-proc'), Object.entries(F.processos).sort((a, b) => b[1] - a[1]).map(([k, v]) => { const p = D.proc[PROC_CH.indexOf(k)]; return [p[0], v, p[1], v + ' células']; }));
+$('t-conectores').innerHTML = `<thead><tr><th>Fragmento</th><th>Área (ha)</th><th>dPC (%)</th><th>Como conector (%)</th></tr></thead><tbody>${F.conectores.map(([r, a, d, c]) => `<tr><td data-r="Fragmento">${r}</td><td data-r="Área (ha)">${fmt(a)}</td><td data-r="dPC (%)">${fmt(d, 2)}</td><td data-r="Como conector (%)">${fmt(c, 2)}</td></tr>`).join('')}</tbody>`;
+const PK = ['lang', 'gedi', 'meta'], PN = { lang: 'LANG', gedi: 'GEDI', meta: 'META' };
+empilhada($('e-estratos'), PK.map(k => [PN[k], [P[k].herb, P[k].arbu, P[k].arbo]]), ['#d9cfa3', '#8cc35a', '#1f6b5c'], ['herbáceo < 2 m', 'arbustivo 2–13 m', 'arbóreo > 13 m']);
+const LINHAS_ICEA = [['RMSE da altura (m)', 'rmse', 1, 'min'], ['Viés da altura (m)', 'vies', 1, 'abs'], ['r de Pearson (altura)', 'r', 2, 'max'], ['CCC da altura', 'ccc_alt', 2, 'max'],
+  ['Kappa dossel ≥ 5 m', 'kappa', 2, 'max'], ['F1 dossel ≥ 5 m', 'f1', 2, 'max'], ['RMSE do ICEA', 'rmse_icea', 3, 'min'], ['CCC do ICEA', 'ccc_icea', 2, 'max'], ['ICEA médio do corredor', 'icea_medio', 3, '']];
+$('t-icea').innerHTML = `<thead><tr><th>Métrica</th>${PK.map(k => `<th>${PN[k]}</th>`).join('')}</tr></thead><tbody>${LINHAS_ICEA.map(([rot, ch, d, crit]) => {
+  const vs = PK.map(k => P[k][ch]), alvo = crit === 'min' ? Math.min(...vs) : crit === 'max' ? Math.max(...vs) : crit === 'abs' ? Math.min(...vs.map(Math.abs)) : null;
+  return `<tr><td data-r="Métrica">${rot}</td>${vs.map((v, i) => `<td data-r="${PN[PK[i]]}" class="${alvo != null && (crit === 'abs' ? Math.abs(v) : v) === alvo ? 'destaque' : ''}">${fmt(v, d)}</td>`).join('')}</tr>`; }).join('')}</tbody>`;
+
+// ---------- referências e balões ----------
+const md = s => s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/(https:\/\/doi\.org\/\S+)/g, '<a href="$1">$1</a>');
+const chaves = [...new Set([...document.querySelectorAll('a.cita')].map(a => a.dataset.ref))];
+const ordem = Object.keys(D.refs).filter(k => chaves.includes(k)).sort((a, b) => D.refs[a].txt.localeCompare(D.refs[b].txt, 'pt'));
+$('lista-ref').innerHTML = ordem.map(k => `<li id="ref-${k}">${md(D.refs[k].txt)}</li>`).join('');
+const balao = $('balao');
+document.addEventListener('click', e => {
+  const a = e.target.closest('a.cita');
+  if (!a) { if (!e.target.closest('#balao')) balao.style.display = 'none'; return; }
+  e.preventDefault(); const R = D.refs[a.dataset.ref]; if (!R) return;
+  balao.innerHTML = md(R.txt.replace(/\s*https:\/\/doi\.org\/\S+$/, '')) + `<br>${R.doi ? `<a class="botao-doi" href="https://doi.org/${R.doi}" target="_blank" rel="noopener">DOI ↗</a> ` : ''}<a class="botao-doi" href="#ref-${a.dataset.ref}">na lista</a>`;
+  balao.style.display = 'block'; const r = a.getBoundingClientRect(), w = balao.offsetWidth;
+  balao.style.left = Math.max(8, Math.min(scrollX + r.left, scrollX + innerWidth - w - 8)) + 'px'; balao.style.top = (scrollY + r.bottom + 6) + 'px';
+});
+addEventListener('keydown', e => { if (e.key === 'Escape') balao.style.display = 'none'; });
+
+// ================= MAPA =================
+const CAMADAS = {
+  lulc: { nome: 'Uso e cobertura (ano)', img: a => `camadas/lulc_${a}.png`, tipo: 'cat', leg: () => L.classes.map(c => [c[2], c[1]]) },
+  lulc_dinamica: { nome: 'Mudança 2014 → 2024', img: () => 'camadas/lulc_dinamica.png', tipo: 'cat', leg: () => [['#2f8f57', 'nativa mantida'], ['#d9cfa3', 'uso antrópico mantido'], ['#d7191c', 'supressão'], ['#4fb3e8', 'regeneração'], ['#2532e4', 'água']] },
+  morf_2014: { nome: 'Morfologia do habitat 2014', img: () => 'camadas/morf_2014.png', tipo: 'cat', leg: () => MORF_COR.map((c, i) => [c, MORF_NOME[i]]) },
+  morf_2024: { nome: 'Morfologia do habitat 2024', img: () => 'camadas/morf_2024.png', tipo: 'cat', leg: () => MORF_COR.map((c, i) => [c, MORF_NOME[i]]) },
+  conversao: { nome: 'Perda e ganho de habitat', img: () => 'camadas/conversao.png', tipo: 'cat', leg: () => [['#e0584f', 'habitat convertido em uso antrópico'], ['#5cc8d8', 'ganho de habitat']] },
+  processos: { nome: 'Processos espaciais (5 km)', img: () => 'camadas/processos.png', tipo: 'cat', leg: () => D.proc.map(([n, c]) => [c, n]) },
+  dpc: { nome: 'Importância dos fragmentos (dPC 2024)', img: () => 'camadas/dpc.png', tipo: 'cont', min: '0,0001%', max: '100%', expl: 'Escala logarítmica: quanto a conectividade (PC, 1,5 km) cairia sem o fragmento.' },
+  icea_lang: { nome: 'ICEA · LANG (10 m)', img: () => 'camadas/icea_lang.png', tipo: 'cont', min: '0', max: '1', expl: '0 = sem dossel arbóreo · 1 = dossel fechado com ≥ 15 m.' },
+  icea_gedi: { nome: 'ICEA · GEDI (30 m)', img: () => 'camadas/icea_gedi.png', tipo: 'cont', min: '0', max: '1', expl: '0 = sem dossel arbóreo · 1 = dossel fechado com ≥ 15 m.' },
+  icea_meta: { nome: 'ICEA · META (1 m)', img: () => 'camadas/icea_meta.png', tipo: 'cont', min: '0', max: '1', expl: '0 = sem dossel arbóreo · 1 = dossel fechado com ≥ 15 m.' },
+};
+const rotCamada = (id, ano) => id === 'lulc' ? `Uso e cobertura ${ano}` : CAMADAS[id].nome;
+$('sel-camada').innerHTML = Object.entries(CAMADAS).map(([k, c]) => `<option value="${k}">${c.nome}</option>`).join('');
+$('sel-comparar').innerHTML += [['lulc:2014', 'Uso e cobertura 2014'], ['lulc:2024', 'Uso e cobertura 2024'], ...Object.entries(CAMADAS).filter(([k]) => k !== 'lulc').map(([k, c]) => [k, c.nome])].map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+
+const ESTILO = { version: 8, sources: { sat: { type: 'raster', tileSize: 256, maxzoom: 19, tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution: 'Imagens © Esri, Maxar, Earthstar Geographics' } },
+  layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#1a2420' } }, { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-saturation': -0.25 } }] };
+const lons = D.cantos.map(c => c[0]), lats = D.cantos.map(c => c[1]), LIM = [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]];
+const mapa = new maplibregl.Map({ container: 'mapa', style: ESTILO, bounds: LIM, fitBoundsOptions: { padding: 30 }, scrollZoom: false, attributionControl: { compact: true }, maxPitch: 60 });
+const mapaB = new maplibregl.Map({ container: 'mapa-b', style: JSON.parse(JSON.stringify(ESTILO)), bounds: LIM, fitBoundsOptions: { padding: 30 }, interactive: false, attributionControl: false });
+mapa.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+mapa.on('click', () => mapa.scrollZoom.enable());   // a roda do mouse só aproxima depois de um clique: não sequestra a rolagem da página
+window.__mapa = mapa;
+// arquivo único (offline): window.EMBUT traz as camadas como data URI; no site, U() devolve o caminho relativo
+const U = p => (window.EMBUT && window.EMBUT[p]) || p;
+const pronto = m => new Promise(r => { if (m.loaded() || (m.style && m.style._loaded)) r(); else m.once('load', r); });
+const ST = { camada: 'lulc', ano: 0, op: .85, comparar: '', tocando: null, livre: false, cena: null };
+
+async function prepararMapa(m) {
+  await pronto(m);
+  const gj = await fetch(U('corredor.geojson')).then(r => r.json()).catch(() => null);
+  m.addSource('limite', { type: 'geojson', data: gj || { type: 'FeatureCollection', features: [] } });
+  // duas camadas de imagem (A e B) para trocar o ano com transição suave
+  for (const s of ['A', 'B']) {
+    m.addSource('img' + s, { type: 'image', url: U('camadas/lulc_2014.png'), coordinates: D.cantos });
+    m.addLayer({ id: 'img' + s, type: 'raster', source: 'img' + s, paint: { 'raster-opacity': s === 'A' ? ST.op : 0, 'raster-opacity-transition': { duration: reduzMov ? 0 : 400 }, 'raster-resampling': 'nearest', 'raster-fade-duration': 0 } });
+  }
+  m.addLayer({ id: 'limite', type: 'line', source: 'limite', paint: { 'line-color': '#f4dc9c', 'line-width': 1.8 } });
+  // espera a primeira imagem carregar: trocar a imagem no meio do carregamento aborta a requisição (erro no console)
+  await new Promise(r => { const ok = () => m.isSourceLoaded('imgA') && m.isSourceLoaded('imgB');
+    if (ok()) return r(); const f = () => { if (ok()) { m.off('sourcedata', f); r(); } }; m.on('sourcedata', f); setTimeout(r, 8000); });
+}
+const IMG = { mapa: { ativa: 'A', url: '' }, mapaB: { ativa: 'A', url: '' } };
+function mostrarImagem(m, chave, url) {
+  const st = IMG[chave]; if (st.url === url) { m.setPaintProperty('img' + st.ativa, 'raster-opacity', ST.op); return; }
+  const prox = st.ativa === 'A' ? 'B' : 'A', ant = st.ativa;
+  m.getSource('img' + prox).updateImage({ url, coordinates: D.cantos });
+  m.setPaintProperty('img' + prox, 'raster-opacity', ST.op); m.setPaintProperty('img' + ant, 'raster-opacity', 0);
+  st.ativa = prox; st.url = url;
+}
+const urlDe = (id, ano) => U(CAMADAS[id].img(ANOS[ano]));
+function legenda() {
+  const c = CAMADAS[ST.camada];
+  $('leg').innerHTML = c.tipo === 'cat'
+    ? `<ul class="leg">${c.leg().map(([cor, t]) => `<li><span class="sw" style="background:${cor}"></span>${t}</li>`).join('')}</ul>`
+    : `<div class="barra-cor" style="background:linear-gradient(90deg,${D.rampa.join(',')})"></div><div class="barra-rot"><span>${c.min}</span><span>${c.max}</span></div><p class="fonte" style="margin:6px 0 0">${c.expl}</p>`;
+  $('legenda-cena').textContent = ST.comparar ? `${rotCamada(...splitCmp(ST.comparar))}  ◀ ▶  ${rotCamada(ST.camada, ANOS[ST.ano])}` : rotCamada(ST.camada, ANOS[ST.ano]);
+}
+const splitCmp = v => { const [id, a] = v.split(':'); return [id, a ? +a : null]; };
+function aplicar() {
+  $('sel-camada').value = ST.camada; $('ctl-ano').style.display = ST.camada === 'lulc' ? '' : 'none';
+  $('ano').value = ST.ano; $('ano-v').textContent = ANOS[ST.ano];
+  mostrarImagem(mapa, 'mapa', urlDe(ST.camada, ST.ano));
+  // cortina: o mapa de baixo mostra a camada de comparação (à esquerda); o de cima, recortado, a camada atual (à direita)
+  const col = $('col-mapa'); col.classList.toggle('cortina', !!ST.comparar); $('sel-comparar').value = ST.comparar;
+  if (ST.comparar) {
+    const [id, a] = splitCmp(ST.comparar), ia = a == null ? ST.ano : ANOS.indexOf(a);
+    mostrarImagem(mapaB, 'mapaB', urlDe(ST.camada, ST.ano));
+    mostrarImagem(mapa, 'mapa', urlDe(id, ia));
+    $('rot-a').textContent = rotCamada(id, ANOS[ia]); $('rot-b').textContent = rotCamada(ST.camada, ANOS[ST.ano]);
+    mapaB.resize(); sincronizar();
+  }
+  legenda();
+}
+function sincronizar() { mapaB.jumpTo({ center: mapa.getCenter(), zoom: mapa.getZoom(), bearing: mapa.getBearing(), pitch: mapa.getPitch() }); }
+mapa.on('move', () => { if (ST.comparar) sincronizar(); });
+function cortinaEm(p) { $('mapa-b').style.clipPath = `inset(0 0 0 ${p}%)`; $('linha-div').style.left = p + '%'; }
+$('divisor').addEventListener('input', e => cortinaEm(+e.target.value));
+// a linha da cortina também se arrasta direto no mapa; fora dela, o mapa continua navegável
+$('linha-div').addEventListener('pointerdown', e => {
+  e.preventDefault(); const el = $('linha-div'); el.setPointerCapture(e.pointerId);
+  const mover = ev => { const r = $('col-mapa').getBoundingClientRect(), p = Math.max(0, Math.min(100, 100 * (ev.clientX - r.left) / r.width)); cortinaEm(p); $('divisor').value = p; };
+  el.addEventListener('pointermove', mover); el.addEventListener('pointerup', () => el.removeEventListener('pointermove', mover), { once: true });
+});
+
+// linha do tempo
+function tocar() {
+  if (ST.tocando) { clearInterval(ST.tocando); ST.tocando = null; $('play').textContent = '▶'; return; }
+  if (ST.ano >= NA - 1) ST.ano = 0;
+  $('play').textContent = '❚❚'; aplicar();
+  ST.tocando = setInterval(() => { if (ST.ano >= NA - 1) { tocar(); return; } ST.ano++; aplicar(); }, reduzMov ? 2000 : 1200);
+}
+const parar = () => { if (ST.tocando) tocar(); };
+$('play').addEventListener('click', () => { soltar(); tocar(); });
+$('ano').addEventListener('input', e => { soltar(); parar(); ST.ano = +e.target.value; aplicar(); });
+$('sel-camada').addEventListener('change', e => { soltar(); parar(); ST.camada = e.target.value; aplicar(); });
+$('sel-comparar').addEventListener('change', e => { soltar(); ST.comparar = e.target.value; aplicar(); });
+$('opac').addEventListener('input', e => { ST.op = +e.target.value / 100; for (const [m, k] of [[mapa, 'mapa'], [mapaB, 'mapaB']]) m.setPaintProperty('img' + IMG[k].ativa, 'raster-opacity', ST.op); });
+$('chk-sat').addEventListener('change', e => [mapa, mapaB].forEach(m => m.setLayoutProperty('sat', 'visibility', e.target.checked ? 'visible' : 'none')));
+$('expandir').addEventListener('click', () => { const c = $('col-mapa'); c.classList.toggle('tela-cheia'); document.body.classList.toggle('mapa-aberto'); $('expandir').textContent = c.classList.contains('tela-cheia') ? 'Fechar mapa' : 'Expandir mapa'; setTimeout(() => { mapa.resize(); mapaB.resize(); }, 50); });
+
+// ---------- cenas: cada trecho do texto define o estado do mapa ----------
+const F0 = D.focos || {}, foco = (lst, i) => lst && lst[i] ? lst[i].ll : null;
+const CENAS = {
+  'inicio': { camada: 'lulc', ano: NA - 1, voo: 'corredor' },
+  'contexto': { camada: 'lulc', ano: 0, voo: 'corredor', pitch: 35, bearing: -12 },
+  'dados': { camada: 'icea_meta', voo: 'corredor', op: .0 },
+  'metodo-uso': { camada: 'lulc', ano: 0, voo: 'corredor' },
+  'metodo-frag': { camada: 'morf_2024', voo: 'corredor' },
+  'metodo-dossel': { camada: 'icea_lang', voo: 'corredor' },
+  'uso-tempo': { camada: 'lulc', ano: 0, voo: 'corredor', play: true },
+  'uso-mudanca': { camada: 'lulc_dinamica', voo: 'corredor', pitch: 40, bearing: 15 },
+  'uso-cortina': { camada: 'lulc', ano: NA - 1, comparar: 'lulc:2014', voo: foco(F0.lulc, 1) ? { center: foco(F0.lulc, 1), zoom: 11 } : 'corredor' },
+  'frag-morf': { camada: 'morf_2024', voo: foco(F0.frag, 3) ? { center: foco(F0.frag, 3), zoom: 10.6 } : 'corredor' },
+  'frag-eca': { camada: 'dpc', voo: 'corredor' },
+  'frag-perda': { camada: 'conversao', voo: foco(F0.frag, 2) ? { center: foco(F0.frag, 2), zoom: 10.8 } : 'corredor' },
+  'frag-proc': { camada: 'processos', voo: 'corredor', pitch: 30 },
+  'frag-dpc': { camada: 'dpc', voo: foco(F0.frag, 0) ? { center: foco(F0.frag, 0), zoom: 11 } : 'corredor', pitch: 45, bearing: -20 },
+  'frag-cortina': { camada: 'morf_2024', comparar: 'morf_2014', voo: foco(F0.frag, 2) ? { center: foco(F0.frag, 2), zoom: 11.2 } : 'corredor' },
+  'dossel-lang': { camada: 'icea_lang', voo: 'corredor' },
+  'dossel-valida': { camada: 'icea_meta', voo: foco(F0.icea, 0) ? { center: foco(F0.icea, 0), zoom: 11.5 } : 'corredor' },
+  'dossel-cortina': { camada: 'icea_meta', comparar: 'icea_lang', voo: foco(F0.icea, 2) ? { center: foco(F0.icea, 2), zoom: 11.5 } : 'corredor' },
+  'sintese': { camada: 'lulc_dinamica', voo: 'corredor', pitch: 50, bearing: 25 },
+};
+function voar(v, c) {
+  const dur = reduzMov ? 0 : 1200;
+  if (v === 'corredor') { const cam = mapa.cameraForBounds(LIM, { padding: 30 }); mapa.flyTo({ ...cam, pitch: c.pitch || 0, bearing: c.bearing || 0, duration: dur, essential: true }); }
+  else if (v) mapa.flyTo({ ...v, pitch: c.pitch ?? 40, bearing: c.bearing ?? 0, duration: dur * 1.4, essential: true });
+}
+let porCena = false;
+function aplicarCena(id, forcar = false) {
+  const c = CENAS[id]; if (!c) return;
+  document.querySelectorAll('.cena').forEach(e => e.classList.toggle('atual', e.dataset.cena === id));
+  if (ST.livre && !forcar) return;
+  parar(); porCena = true;
+  ST.camada = c.camada; if (c.ano != null) ST.ano = c.ano; ST.comparar = c.comparar || '';
+  ST.op = c.op ?? .85; $('opac').value = Math.round(ST.op * 100);
+  aplicar(); cortinaEm(50); $('divisor').value = 50;
+  voar(c.voo, c);
+  if (c.play && !reduzMov) setTimeout(() => { if (ST.cena === id && !ST.livre) tocar(); }, 900);
+  setTimeout(() => porCena = false, 50);
+}
+function soltar() { if (!porCena) { ST.livre = true; $('col-mapa').classList.add('livre'); } }
+['dragstart', 'zoomstart', 'rotatestart', 'pitchstart'].forEach(ev => mapa.on(ev, e => { if (e.originalEvent) soltar(); }));
+$('voltar-roteiro').addEventListener('click', () => { ST.livre = false; $('col-mapa').classList.remove('livre'); aplicarCena(ST.cena, true); });
+document.querySelectorAll('button.ir').forEach(b => b.addEventListener('click', () => { ST.livre = false; $('col-mapa').classList.remove('livre'); ST.cena = b.dataset.ir; aplicarCena(b.dataset.ir, true);
+  if (innerWidth < 900) $('col-mapa').scrollIntoView({ behavior: reduzMov ? 'auto' : 'smooth' }); }));
+
+// menu ativo e cena atual pela posição da rolagem
+const links = [...document.querySelectorAll('nav.menu a')];
+const obsSec = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle('ativo', a.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-40% 0px -55% 0px' });
+document.querySelectorAll('section.secao').forEach(s => obsSec.observe(s));
+let mapasProntos = false;
+const obsCena = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return; const id = e.target.dataset.cena; if (id === ST.cena) return;
+  // seção nova: o mapa volta ao roteiro
+  const secNova = e.target.closest('section')?.id !== document.querySelector(`[data-cena="${ST.cena}"]`)?.closest('section')?.id;
+  if (secNova && ST.livre) { ST.livre = false; $('col-mapa').classList.remove('livre'); }
+  ST.cena = id; if (mapasProntos) aplicarCena(id);
+}), { rootMargin: '-35% 0px -55% 0px' });
+document.querySelectorAll('[data-cena]').forEach(c => obsCena.observe(c));
+
+Promise.all([prepararMapa(mapa), prepararMapa(mapaB)]).then(() => {
+  mapasProntos = true;
+  // pré-carrega as camadas em segundo plano (navegador guarda em cache)
+  const urls = [...ANOS.map(a => `camadas/lulc_${a}.png`), ...Object.keys(CAMADAS).filter(k => k !== 'lulc').map(k => CAMADAS[k].img())];
+  urls.forEach(u => { const i = new Image(); i.src = U(u); });
+  aplicarCena(ST.cena || 'inicio', true);
+}).catch(err => console.error(err));
+// aberto direto do disco (file://), o navegador bloqueia as camadas: avisa e aponta o arquivo completo
+if (!window.EMBUT && !/^https?:/.test(location.protocol)) {
+  const av = document.createElement('div'); av.className = 'flutua'; av.style.cssText = 'top:50%;left:50%;transform:translate(-50%,-50%);padding:14px 16px;max-width:320px;z-index:20';
+  av.innerHTML = '<b>As camadas não carregam com a página aberta direto do disco.</b><br>Abra o arquivo <code>Apresentacao_Corredor_BHSL.html</code>, que já traz tudo dentro, ou o site publicado.';
+  $('col-mapa').appendChild(av);
+}
+})();
+</script>
+</body>
+</html>

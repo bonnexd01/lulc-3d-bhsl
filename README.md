@@ -4,6 +4,8 @@ Visualização 3D interativa (Three.js) do **uso e cobertura da terra** no Corre
 
 **Página:** https://bonnexd01.github.io/lulc-3d-bhsl/
 
+**Apresentação do projeto** (story map com uso da terra, fragmentação e dossel): https://bonnexd01.github.io/lulc-3d-bhsl/apresentacao/ · código em [`apresentacao/`](apresentacao/)
+
 ![Visão do corredor durante a animação, com a linha do tempo em 2019](docs/preview_linha_do_tempo.jpg)
 
 ![Janela de Guiratinga: 2014 e 2024 lado a lado, em vermelho a supressão e em azul a regeneração](docs/preview_janela_guiratinga.jpg)
