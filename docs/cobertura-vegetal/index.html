@@ -323,11 +323,12 @@ const cel2local = (c, l) => ll2local(...cel2ll(c, l));
 function local2cel(X, Y) {
   let c = X / M.pix + M.W / 2, l = M.H / 2 - Y / M.pix;
   for (let it = 0; it < 4; it++) {
+    if (!isFinite(c) || !isFinite(l)) return [-1, -1];
     const [x0, y0] = cel2local(c, l), [x1, y1] = cel2local(c + 1, l), [x2, y2] = cel2local(c, l + 1);
     const a = x1 - x0, b = x2 - x0, cc = y1 - y0, d = y2 - y0, det = a * d - b * cc, ex = X - x0, ey = Y - y0;
     c += (d * ex - b * ey) / det; l += (-cc * ex + a * ey) / det;
   }
-  return [c, l];
+  return isFinite(c) && isFinite(l) ? [c, l] : [-1, -1];
 }
 
 // ---------- dados ----------
