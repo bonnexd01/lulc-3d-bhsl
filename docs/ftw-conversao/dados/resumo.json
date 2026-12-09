@@ -1,0 +1,107 @@
+{
+ "periodo": "2018-2025",
+ "talhoes_ftw_2018": 11262,
+ "talhoes_ftw_2025": 9398,
+ "area_ftw_2018_ha": 65397.3984375,
+ "area_ftw_2025_ha": 59165.1015625,
+ "talhoes_2025_em_conversao": 237,
+ "area_talhoes_em_conversao_ha": 1469.0999755859375,
+ "talhoes_novos_desde_2018": 4028,
+ "score_mediano_2025": 18.0,
+ "score_mediano_em_conversao": 18.0,
+ "hexagonos": 282,
+ "hexagonos_com_talhao_convertido": 65,
+ "conversao": [
+  {
+   "classe": "vegetação nativa para pastagem",
+   "area_ha": 12337.5,
+   "ha_com_talhao_ftw_2025": 604.7,
+   "pct_com_talhao_ftw_2025": 4.9,
+   "ha_talhao_novo_desde_2018": 343.5,
+   "talhoes_ftw_na_classe": 71,
+   "score_medio": 26.5
+  },
+  {
+   "classe": "vegetação nativa para agricultura",
+   "area_ha": 60.8,
+   "ha_com_talhao_ftw_2025": 10.8,
+   "pct_com_talhao_ftw_2025": 17.8,
+   "ha_talhao_novo_desde_2018": 2.4,
+   "talhoes_ftw_na_classe": 2,
+   "score_medio": 12.5
+  },
+  {
+   "classe": "pastagem para agricultura",
+   "area_ha": 3669.9,
+   "ha_com_talhao_ftw_2025": 1387.8,
+   "pct_com_talhao_ftw_2025": 37.8,
+   "ha_talhao_novo_desde_2018": 712.5,
+   "talhoes_ftw_na_classe": 164,
+   "score_medio": 30.0
+  }
+ ],
+ "hotspot_2_5m": {
+  "vegetação nativa para pastagem": {
+   "field_medio": 0.047,
+   "boundary_medio": 0.017,
+   "pct_field_maior_0_5": 2.2,
+   "delta_field_2018_2025": -0.006
+  },
+  "vegetação nativa para agricultura": {
+   "field_medio": 0.154,
+   "boundary_medio": 0.051,
+   "pct_field_maior_0_5": 13.3,
+   "delta_field_2018_2025": -0.092
+  },
+  "pastagem para agricultura": {
+   "field_medio": 0.064,
+   "boundary_medio": 0.018,
+   "pct_field_maior_0_5": 3.7,
+   "delta_field_2018_2025": -0.053
+  }
+ },
+ "imagens": {
+  "conversao": [
+   [
+    -55.2583991,
+    -15.6479718
+   ],
+   [
+    -53.8424746,
+    -15.6479718
+   ],
+   [
+    -53.8424746,
+    -17.0186107
+   ],
+   [
+    -55.2583991,
+    -17.0186107
+   ]
+  ],
+  "hotspot": [
+   [
+    -54.3159036,
+    -16.3744171
+   ],
+   [
+    -54.1260896,
+    -16.3744171
+   ],
+   [
+    -54.1260896,
+    -16.5576524
+   ],
+   [
+    -54.3159036,
+    -16.5576524
+   ]
+  ]
+ },
+ "hotspot_bbox_utm": [
+  786720,
+  8167470,
+  806730,
+  8187480
+ ]
+}

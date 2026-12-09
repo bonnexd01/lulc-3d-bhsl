@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Talhões e conversão em 3D · FTW × MapBiomas · BHSL</title>
+<meta name="description" content="Conversão da vegetação nativa para pastagem e agricultura (MapBiomas, 2018 a 2025) e os talhões agrícolas do Fields of The World 2nd Edition no Corredor Ecológico da Bacia do Rio São Lourenço (MT), em 3D, com os índices coverage, count, avg-size e field-prob.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3l11 6v14l-11 6-11-6V9z' fill='%2333a02c'/%3E%3Cpath d='M16 3l11 6-11 6-11-6z' fill='%23e3a81d'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#08110f;--panel:rgba(12,22,20,.8);--line:rgba(244,220,156,.16);--tx:#e8efe9;--tx2:#9fb3aa;--acc:#f4dc9c;--acc2:#c99440;
+  --chip:rgba(255,255,255,.05);--chip-on:rgba(244,220,156,.16);--sombra:0 18px 50px rgba(0,0,0,.45)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:#0b1a26;color:var(--tx);font:14px/1.45 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#mapa{position:fixed;inset:0}
+.maplibregl-ctrl-attrib{background:rgba(8,17,15,.55)!important;color:#cfd8d3!important;font-size:10px}
+.maplibregl-ctrl-attrib a{color:#e8efe9!important}
+.painel{position:fixed;background:var(--panel);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
+  border:1px solid var(--line);border-radius:18px;box-shadow:var(--sombra);z-index:5}
+#pnl-esq{top:16px;left:16px;width:330px;max-height:calc(100vh - 32px);overflow:auto;padding:18px 18px 14px}
+#pnl-dir{top:16px;right:16px;width:320px;max-height:calc(100vh - 32px);overflow:auto;padding:16px 16px 12px}
+.kicker{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);font-weight:700}
+h1{font:800 24px/1.08 "Bricolage Grotesque",sans-serif;margin:6px 0 4px;letter-spacing:-.01em}
+h2{font:700 13px/1.2 "Bricolage Grotesque",sans-serif;margin:0 0 8px;letter-spacing:.02em;color:var(--acc)}
+.sub{margin:0 0 10px;color:var(--tx2);font-size:12.5px}
+.rot{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--tx2);font-weight:700;margin:14px 0 6px}
+.rot output{font:800 13px "Bricolage Grotesque";color:var(--tx);letter-spacing:0;text-transform:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button,.acoes button,#tour-ctl button{font:inherit;color:var(--tx);cursor:pointer}
+.chips button{padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--chip);font-weight:600;font-size:13px;line-height:1.15;text-align:left}
+.chips button small{display:block;font-size:10.5px;color:var(--tx2);font-weight:500}
+.chips button.on{background:var(--chip-on);border-color:var(--acc2);color:var(--acc)}
+.chips button:hover,.acoes button:hover{border-color:var(--acc2)}
+input[type=range]{width:100%;accent-color:var(--acc2)}
+.tg{display:flex;align-items:center;gap:8px;font-size:13px;margin:5px 0;cursor:pointer}
+.tg input{accent-color:var(--acc2)}
+.acoes{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.acoes button{flex:1 1 30%;padding:7px 6px;border-radius:10px;border:1px solid var(--line);background:var(--chip);font-weight:600;font-size:12.5px}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:12.5px;color:var(--tx2)}
+summary{cursor:pointer;color:var(--tx);font-weight:700}
+details p{margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:5px 4px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;color:var(--tx2);font-weight:500}
+thead th{font-size:11px;letter-spacing:.06em;color:var(--tx2);font-weight:700}
+.fonte{font-size:10.5px;color:var(--tx2);margin:6px 0 14px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.3)}
+#legenda{left:362px;bottom:16px;padding:12px 14px;min-width:230px;max-width:340px}
+#leg-tit{font:800 13px "Bricolage Grotesque";color:var(--acc);margin-bottom:2px}
+#leg-sub{font-size:11px;color:var(--tx2);margin-bottom:8px}
+#leg-itens{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;font-size:12px}
+#leg-barra{height:10px;border-radius:5px;margin:4px 0 2px}
+#leg-esc{display:flex;justify-content:space-between;font-size:11px;color:var(--tx2)}
+.texto-indice{font-size:12.5px;color:var(--tx);margin:2px 0 10px}
+.barras{display:flex;flex-direction:column;gap:6px;font-size:11.5px;margin-bottom:4px}
+.barra{display:grid;grid-template-columns:118px 1fr;gap:6px;align-items:center}
+.barra .trilho{position:relative;height:14px;border-radius:4px;background:rgba(255,255,255,.06)}
+.barra .trilho i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.barra .trilho b{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:repeating-linear-gradient(45deg,rgba(0,0,0,.65) 0 2px,transparent 2px 5px);border:1px solid #000}
+.barra span{color:var(--tx2);line-height:1.15}
+.barra em{font-style:normal;color:var(--tx);font-size:11px;display:block}
+#dica{position:fixed;z-index:8;pointer-events:none;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);
+  border-radius:12px;padding:9px 11px;font-size:12px;min-width:210px;max-width:320px;display:none;box-shadow:var(--sombra)}
+#dica h3{margin:0 0 4px;font:800 12.5px "Bricolage Grotesque";color:var(--acc)}
+#dica td,#dica th{padding:2px 3px}
+.mun{font:700 11px Manrope;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap;pointer-events:none}
+.mk{font:800 12px "Bricolage Grotesque";color:#08110f;background:#f4dc9c;padding:3px 8px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer}
+#tour{top:16px;left:50%;transform:translateX(-50%);width:min(780px,calc(100vw - 32px));padding:14px 18px 12px;display:none}
+body.tour #tour{display:block}
+body.tour #pnl-esq,body.tour #pnl-dir{display:none}
+body.tour #legenda{left:16px}
+#tour-tit{font:800 20px/1.15 "Bricolage Grotesque";color:var(--acc);margin-bottom:4px}
+#tour-txt{font-size:14px;line-height:1.45}
+#tour-ctl{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap}
+#tour-ctl button{border:1px solid var(--line);background:var(--chip);border-radius:9px;padding:4px 10px;font-size:12.5px;font-weight:700}
+#tour-ctl button:hover{border-color:var(--acc2)}
+#tour-pos{flex:1;display:flex;gap:5px;align-items:center;justify-content:center}
+#tour-pos i{width:7px;height:7px;border-radius:50%;background:var(--line);cursor:pointer}
+#tour-pos i.on{background:var(--acc)}
+#tour-barra{height:3px;background:var(--line);border-radius:2px;margin-top:8px;overflow:hidden}
+#tour-barra i{display:block;height:100%;width:0;background:var(--acc)}
+#carregando{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:var(--bg);color:var(--tx2);font-weight:600;transition:opacity .5s;text-align:center;padding:20px}
+#carregando.fim{opacity:0;pointer-events:none}
+#bt-painel{display:none}
+@media (max-width:1100px){
+  #pnl-dir{display:none} #pnl-dir.aberto{display:block} #bt-painel{display:block}
+}
+@media (max-width:760px){
+  #pnl-esq{top:auto;bottom:8px;left:8px;right:8px;width:auto;max-height:40vh;padding:14px}
+  #pnl-dir{top:8px;left:8px;right:8px;width:auto;max-height:45vh}
+  #legenda{left:8px;right:8px;bottom:auto;top:8px;max-width:none}
+  body.tour #legenda{top:auto;bottom:8px}
+  h1{font-size:20px}
+}
+</style>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+</head>
+<body>
+<div id="mapa"></div>
+
+<section class="painel" id="pnl-esq">
+  <div class="kicker">Fields of The World × MapBiomas · 2018–2025</div>
+  <h1>Talhões e conversão em 3D</h1>
+  <p class="sub">Para onde foi a vegetação nativa do Corredor Ecológico da Bacia do Rio São Lourenço (MT), e o que um mapa global de talhões agrícolas consegue ver disso.</p>
+
+  <div class="rot">Índice</div>
+  <div class="chips" id="modo">
+    <button data-m="conv" class="on">Conversão<small>MapBiomas 2018 → 2025</small></button>
+    <button data-m="coverage">coverage<small>% da área convertida com talhão</small></button>
+    <button data-m="count">count<small>nº de talhões</small></button>
+    <button data-m="avgsize">avg-size<small>tamanho médio (ha)</small></button>
+    <button data-m="fieldprob">field-prob<small>score médio</small></button>
+  </div>
+  <p class="texto-indice" id="txt-modo"></p>
+
+  <div class="rot">Talhões do FTW</div>
+  <div class="chips" id="ano">
+    <button data-a="2025" class="on">2025</button>
+    <button data-a="2018">2018</button>
+    <button data-a="ambos">2018 × 2025<small>2018 em contorno laranja</small></button>
+    <button data-a="nenhum">Ocultar</button>
+  </div>
+
+  <div class="rot">Hotspot a 2,5 m (raster do FTW)</div>
+  <div class="chips" id="hot">
+    <button data-h="nenhum" class="on">Desligado</button>
+    <button data-h="field">field<small>prob. de talhão 2025</small></button>
+    <button data-h="boundary">boundary<small>prob. de borda 2025</small></button>
+    <button data-h="delta">Δ field<small>2018 → 2025</small></button>
+  </div>
+
+  <div style="margin-top:12px">
+    <label class="tg"><input type="checkbox" id="tg-hex" checked> Hexágonos 3D (32 km²)</label>
+    <label class="tg"><input type="checkbox" id="tg-pix" checked> Pixels convertidos (30 m)</label>
+    <label class="tg"><input type="checkbox" id="tg-terreno" checked> Relevo do terreno</label>
+    <label class="tg"><input type="checkbox" id="tg-mun" checked> Municípios</label>
+    <label class="tg"><input type="checkbox" id="tg-giro"> Girar a câmera</label>
+  </div>
+  <div class="rot">Altura dos hexágonos <output id="ex-v"></output></div>
+  <input type="range" id="ex" min="0" max="3" step="0.1" value="1">
+  <div class="rot">Altura dos talhões <output id="et-v"></output></div>
+  <input type="range" id="et" min="0" max="4" step="0.1" value="1">
+
+  <div class="acoes">
+    <button id="bt-tour" style="flex-basis:100%;background:var(--chip-on);border-color:var(--acc2);color:var(--acc)">▶ Modo apresentação (tour guiado)</button>
+    <button id="bt-corredor">Corredor</button>
+    <button id="bt-hotspot">Hotspot</button>
+    <button id="bt-png">Salvar PNG</button>
+    <button id="bt-painel">Números</button>
+  </div>
+
+  <details>
+    <summary>Como ler</summary>
+    <p><b>Conversão:</b> pixels de 30 m do MapBiomas Col. 11 que eram vegetação nativa em 2018 e viraram pastagem ou agricultura em 2025, e pastagem que virou agricultura. Nos hexágonos, a altura é a área convertida e a cor, a conversão dominante.</p>
+    <p><b>Fields of The World (FTW) 2nd Edition:</b> talhões agrícolas delimitados por uma rede neural nos mosaicos trimestrais do Sentinel-2, publicados no Source Cooperative. O FTW não classifica uso: ele só guarda talhões que coincidem com lavoura (cropland), então quase não enxerga pastagem.</p>
+    <p><b>Índices:</b> coverage, count, avg-size e field-prob são os quatro estilos de mapa que o próprio FTW publica, com as mesmas cores e quebras (a de count foi reduzida para hexágonos de 32 km²). Aqui eles são calculados só sobre a área convertida: coverage é a % da área convertida do hexágono coberta por talhão; os outros usam os talhões de 2025 com 50 % ou mais da área convertida. A altura repete o valor.</p>
+    <p><b>Talhões:</b> a altura é o score (probabilidade média de talhão × 100, não calibrada). A cor segue o índice escolhido.</p>
+    <p><b>Hotspot:</b> as duas bandas do raster do FTW a 2,5 m (aqui reamostradas a 10 m): probabilidade de interior de talhão e de borda, e a variação de 2018 para 2025. Onde o valor é baixo, a camada fica transparente.</p>
+    <p>Fontes: Fields of The World 2nd Edition (Taylor Geospatial e FTW, CC-BY-4.0); MapBiomas Col. 11; imagem Esri World Imagery; relevo AWS Terrain Tiles. As áreas vêm da contagem de pixels e não foram ajustadas pela acurácia.</p>
+  </details>
+</section>
+
+<aside class="painel" id="pnl-dir">
+  <h2>Conversão 2018 → 2025 e o que o FTW vê</h2>
+  <div class="barras" id="barras"></div>
+  <p class="fonte">Barra cheia: área convertida (MapBiomas). Hachura: parte coberta por talhão do FTW em 2025.</p>
+  <h2>Talhões do FTW no corredor</h2>
+  <table id="tb-ftw"></table>
+  <p class="fonte">Cada ano é uma predição independente; o id de um talhão não se mantém entre os anos.</p>
+  <h2>Hotspot · pixels convertidos a 2,5 m</h2>
+  <table id="tb-hot"></table>
+  <p class="fonte">Média das probabilidades do FTW (0 a 1) dentro dos pixels convertidos da célula de 20 × 20 km do Artigo 9.</p>
+  <h2>Leitura</h2>
+  <p class="fonte" style="font-size:12px;color:var(--tx)" id="leitura"></p>
+</aside>
+
+<section class="painel" id="legenda">
+  <div id="leg-tit"></div>
+  <div id="leg-sub"></div>
+  <div id="leg-itens"></div>
+  <div id="leg-ras" style="display:none;margin-top:10px"><div style="font-size:11px;color:var(--tx2)" id="leg-ras-tit"></div><div id="leg-barra"></div><div id="leg-esc"></div></div>
+</section>
+
+<section class="painel" id="tour">
+  <div id="tour-tit"></div>
+  <div id="tour-txt"></div>
+  <div id="tour-ctl">
+    <button id="tour-ant" title="Anterior (←)">◀</button>
+    <button id="tour-pausa" title="Pausar (espaço)">❚❚</button>
+    <button id="tour-prox" title="Próximo (→)">▶</button>
+    <span id="tour-pos"></span>
+    <button id="tour-sair" title="Sair (Esc)">✕</button>
+  </div>
+  <div id="tour-barra"><i></i></div>
+</section>
+<div id="dica"></div>
+<div id="carregando">Carregando talhões do Fields of The World e a conversão do MapBiomas…</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 0) => (v == null || !isFinite(v)) ? '–' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const CONV = { 1: ['vegetação nativa → pastagem', '#e3a81d'], 2: ['vegetação nativa → agricultura', '#c2185b'], 3: ['pastagem → agricultura', '#7b3fa0'] };
+
+// quebras e cores dos estilos MapLibre oficiais do FTW 2e (vector/2025/styles/*.json); count reduzida para 32 km²
+const MODOS = {
+  conv: { prop: 'ha_convertido', tit: 'Conversão 2018 → 2025', sub: 'cor: conversão dominante no hexágono · altura: área convertida',
+    txt: 'Área que mudou de uso entre 2018 e 2025 segundo o MapBiomas. É o ponto de partida: o FTW será comparado com ela.' },
+  coverage: { prop: 'pct_conv_ftw', tit: 'coverage (%)', sub: '% da área convertida do hexágono coberta por talhão FTW 2025',
+    br: [2, 10, 25, 50, 75], cores: ['#ffffd9', '#edf8b1', '#7fcdbb', '#41b6c4', '#225ea8', '#081d58'], lab: ['<2', '2–10', '10–25', '25–50', '50–75', '≥75'],
+    txt: 'Estilo padrão do FTW. Onde a conversão foi para pastagem, o FTW quase não tem talhão; onde a pastagem virou lavoura, a cobertura sobe.' },
+  count: { prop: 'count', tit: 'count (talhões)', sub: 'talhões FTW 2025 com ≥ 50 % da área convertida',
+    br: [1, 5, 20, 50, 100], cores: ['#ffffe5', '#addd8e', '#41ab5d', '#006837', '#004529', '#002a18'], lab: ['0', '1–4', '5–19', '20–49', '50–99', '≥100'],
+    txt: 'Quantos talhões do FTW caem em área convertida em cada hexágono.' },
+  avgsize: { prop: 'avg_size', tit: 'avg-size (ha)', sub: 'tamanho médio dos talhões em área convertida',
+    br: [1, 5, 20, 60], cores: ['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'], lab: ['<1', '1–5', '5–20', '20–60', '≥60'],
+    txt: 'Talhões pequenos (roxo) são recortes pequenos dentro de pastagem; talhões grandes (verde e amarelo) indicam lavoura mecanizada.' },
+  fieldprob: { prop: 'avg_score', tit: 'field-prob (score)', sub: 'score médio = probabilidade de talhão × 100',
+    br: [45, 55, 65, 80], cores: ['#d73027', '#fdae61', '#ffffbf', '#a6d96a', '#1a9850'], lab: ['<45', '45–55', '55–65', '65–80', '≥80'],
+    txt: 'Confiança do modelo. Quase tudo fica abaixo de 45: a savana e a pastagem do Cerrado estão fora do que o modelo aprendeu.' },
+};
+const step = (prop, m) => ['step', ['to-number', ['get', prop], 0], m.cores[0], ...m.br.flatMap((b, i) => [b, m.cores[i + 1]])];
+const S = { modo: 'conv', ano: '2025', hot: 'nenhum', ex: 1, et: 1, giro: false };
+let R = null, VMAX = {};
+
+const map = new maplibregl.Map({
+  container: 'mapa', center: [-54.5, -16.3], zoom: 1.4, maxPitch: 80, preserveDrawingBuffer: true, attributionControl: { compact: true },
+  style: { version: 8, glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
+    sources: {
+      sat: { type: 'raster', tileSize: 256, maxzoom: 19, tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution: 'Imagens © Esri, Maxar, Earthstar Geographics' },
+      dem: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: 'Relevo: AWS Terrain Tiles' },
+      demhs: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 14 } },
+    layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#0b1a26' } }, { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-saturation': -0.35, 'raster-brightness-max': 0.85 } },
+      { id: 'relevo', type: 'hillshade', source: 'demhs', paint: { 'hillshade-exaggeration': 0.35, 'hillshade-shadow-color': '#0a1410' } }] },
+});
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+const jget = u => fetch('dados/' + u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
+const DADOS = Promise.all(['resumo.json', 'hexagonos.geojson', 'talhoes_2025.geojson', 'limite.geojson', 'municipios.geojson'].map(jget));
+const estiloPronto = new Promise(r => {
+  const iv = setInterval(() => { if (map.style && map.style._loaded) { clearInterval(iv); r(); } }, 100);
+  map.once('load', () => { clearInterval(iv); r(); });
+});
+
+function folga() {
+  const w = innerWidth, cel = w <= 760;
+  if (document.body.classList.contains('tour')) return cel ? { top: 190, bottom: 120, left: 20, right: 20 } : { top: 170, bottom: 120, left: 300, right: 60 };
+  return cel ? { top: 120, bottom: innerHeight * 0.42, left: 16, right: 16 } : { top: 40, bottom: 60, left: 370, right: w > 1100 ? 350 : 40 };
+}
+let BB = null;
+function irCorredor(dur = 4500, pitch = 52, bearing = -12) {
+  const cam = map.cameraForBounds(BB, { padding: folga() });
+  map.flyTo({ ...cam, pitch, bearing, duration: dur, essential: true });
+}
+function irHotspot(dur = 3500, pitch = 58, bearing = 20) {
+  const c = R.imagens.hotspot, b = [[c[0][0], c[2][1]], [c[1][0], c[0][1]]];
+  const cam = map.cameraForBounds(b, { padding: folga() });
+  map.flyTo({ ...cam, pitch, bearing, duration: dur, essential: true });
+}
+
+// ---------------- camadas ----------------
+function hexAltura() {
+  const m = MODOS[S.modo], vmax = VMAX[m.prop] || 1, alvo = 9000 * S.ex;
+  return ['*', ['/', ['to-number', ['get', m.prop], 0], vmax], alvo];
+}
+function hexCor() {
+  if (S.modo === 'conv') return ['match', ['get', 'dom'], 1, CONV[1][1], 2, CONV[2][1], 3, CONV[3][1], '#888888'];
+  return step(MODOS[S.modo].prop, MODOS[S.modo]);
+}
+function hexFiltro() { const p = MODOS[S.modo].prop; return ['all', ['has', p], ['>', ['to-number', ['get', p], 0], 0]]; }
+function talhaoCor() {
+  if (S.modo === 'fieldprob') return step('s', MODOS.fieldprob);
+  if (S.modo === 'avgsize') return step('a', MODOS.avgsize);
+  if (S.modo === 'conv') return ['match', ['coalesce', ['get', 'c'], 0], 1, CONV[1][1], 2, CONV[2][1], 3, CONV[3][1], '#b9c7c0'];
+  return '#33a02c';
+}
+let t18Pedido = false;
+function carregar2018() {
+  if (t18Pedido) return; t18Pedido = true;
+  fetch('dados/talhoes_2018.geojson').then(r => r.json()).then(d => map.getSource('t2018').setData(d)).catch(e => { t18Pedido = false; console.error(e); });
+}
+function aplicar() {
+  if (!map.getLayer('hex')) return;
+  if (S.ano === '2018' || S.ano === 'ambos') carregar2018();
+  map.setPaintProperty('hex', 'fill-extrusion-height', hexAltura());
+  map.setPaintProperty('hex', 'fill-extrusion-color', hexCor());
+  map.setFilter('hex', hexFiltro());
+  map.setLayoutProperty('hex', 'visibility', $('tg-hex').checked ? 'visible' : 'none');
+  map.setLayoutProperty('hex-base', 'visibility', $('tg-hex').checked ? 'visible' : 'none');
+  for (const a of ['2018', '2025']) {
+    const vis = S.ano === a || (S.ano === 'ambos' && a === '2025');
+    map.setLayoutProperty('t' + a, 'visibility', vis ? 'visible' : 'none');
+    map.setPaintProperty('t' + a, 'fill-extrusion-color', talhaoCor());
+    map.setPaintProperty('t' + a, 'fill-extrusion-height', ['*', ['get', 's'], 4 * S.et]);
+  }
+  map.setLayoutProperty('t2018-linha', 'visibility', S.ano === 'ambos' ? 'visible' : 'none');
+  map.setLayoutProperty('conv-pix', 'visibility', $('tg-pix').checked ? 'visible' : 'none');
+  for (const h of ['field', 'boundary', 'delta']) map.setLayoutProperty('hot-' + h, 'visibility', S.hot === h ? 'visible' : 'none');
+  map.setLayoutProperty('municipios', 'visibility', $('tg-mun').checked ? 'visible' : 'none');
+  munMk.forEach(m => m.getElement().style.display = $('tg-mun').checked ? '' : 'none');
+  try { map.setTerrain($('tg-terreno').checked ? { source: 'dem', exaggeration: 1.6 } : null); } catch (e) { console.warn(e); }
+  map.setLayoutProperty('relevo', 'visibility', $('tg-terreno').checked ? 'visible' : 'none');
+  document.querySelectorAll('#modo button').forEach(b => b.classList.toggle('on', b.dataset.m === S.modo));
+  document.querySelectorAll('#ano button').forEach(b => b.classList.toggle('on', b.dataset.a === S.ano));
+  document.querySelectorAll('#hot button').forEach(b => b.classList.toggle('on', b.dataset.h === S.hot));
+  $('txt-modo').textContent = MODOS[S.modo].txt;
+  $('ex-v').textContent = fmt(S.ex, 1) + '×'; $('et-v').textContent = fmt(S.et, 1) + '×';
+  legenda();
+}
+function legenda() {
+  const m = MODOS[S.modo];
+  $('leg-tit').textContent = m.tit; $('leg-sub').textContent = m.sub;
+  const itens = S.modo === 'conv' ? Object.values(CONV).map(([n, c]) => [c, n]) : m.cores.map((c, i) => [c, m.lab[i]]);
+  if (S.modo === 'conv' && S.ano !== 'nenhum') itens.push(['#b9c7c0', 'talhão FTW fora de área convertida']);
+  if ((S.modo === 'coverage' || S.modo === 'count') && S.ano !== 'nenhum') itens.push(['#33a02c', 'talhão FTW (cor padrão do FTW)']);
+  $('leg-itens').style.gridTemplateColumns = S.modo === 'conv' ? '1fr' : '1fr 1fr';
+  $('leg-itens').innerHTML = itens.map(([c, l]) => `<span><i class="sw" style="background:${c}"></i>${l}</span>`).join('');
+  const ras = { field: ['Probabilidade de talhão 2025 (field)', 'linear-gradient(90deg,#ffffe5,#d9f0a3,#78c679,#238443,#004529)', ['0', '0,5', '1']],
+    boundary: ['Probabilidade de borda 2025 (boundary)', 'linear-gradient(90deg,#fcfdbf,#fc8961,#b73779,#51127c,#000004)', ['0', '0,5', '1']],
+    delta: ['Variação da prob. de talhão 2018 → 2025', 'linear-gradient(90deg,#053061,#4393c3,#f7f7f7,#d6604d,#67001f)', ['−1', '0', '+1']] }[S.hot];
+  $('leg-ras').style.display = ras ? 'block' : 'none';
+  if (ras) { $('leg-ras-tit').textContent = ras[0]; $('leg-barra').style.background = ras[1]; $('leg-esc').innerHTML = ras[2].map(t => `<span>${t}</span>`).join(''); }
+}
+
+const munMk = [];
+async function carregar() {
+  const [res, hex, t25, lim, mun] = await DADOS;
+  await estiloPronto;
+  R = res;
+  for (const p of ['ha_convertido', 'pct_conv_ftw', 'count', 'avg_size', 'avg_score']) VMAX[p] = Math.max(...hex.features.map(f => +f.properties[p] || 0));
+  VMAX.pct_conv_ftw = 100; VMAX.avg_score = 100; VMAX.avg_size = Math.min(VMAX.avg_size, 60);
+  const xs = [], ys = [];
+  lim.features.forEach(f => JSON.stringify(f.geometry.coordinates).match(/-?\d+\.\d+,-?\d+\.\d+/g).forEach(p => { const [x, y] = p.split(',').map(Number); xs.push(x); ys.push(y); }));
+  BB = [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]];
+  const hm = hex.features.reduce((m, f) => (+f.properties.count || 0) > (+m.properties.count || 0) ? f : m, hex.features[0]);
+  const pc = hm.geometry.coordinates.flat(Infinity).reduce((acc, v, i) => (acc[i % 2] += v, acc), [0, 0]), np_ = hm.geometry.coordinates.flat(Infinity).length / 2;
+  R.cMax = [pc[0] / np_, pc[1] / np_];
+  const hc = R.imagens.hotspot; R.cHot = [(hc[0][0] + hc[1][0]) / 2, (hc[0][1] + hc[2][1]) / 2];
+
+  map.addSource('hex', { type: 'geojson', data: hex });
+  map.addSource('t2025', { type: 'geojson', data: t25 });
+  map.addSource('t2018', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addSource('limite', { type: 'geojson', data: lim });
+  map.addSource('municipios', { type: 'geojson', data: mun });
+  map.addSource('conv', { type: 'image', url: 'dados/conversao.png', coordinates: R.imagens.conversao });
+  for (const h of ['field', 'boundary', 'delta']) map.addSource('hot-' + h, { type: 'image', url: `dados/hotspot_${h}.webp`, coordinates: R.imagens.hotspot });
+
+  map.addLayer({ id: 'municipios', type: 'line', source: 'municipios', paint: { 'line-color': '#ffffff', 'line-width': 0.8, 'line-opacity': 0.45 } });
+  map.addLayer({ id: 'conv-pix', type: 'raster', source: 'conv', paint: { 'raster-opacity': 0.95, 'raster-resampling': 'nearest' } });
+  for (const h of ['field', 'boundary', 'delta']) map.addLayer({ id: 'hot-' + h, type: 'raster', source: 'hot-' + h, layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.95, 'raster-resampling': 'linear' } });
+  map.addLayer({ id: 'limite', type: 'line', source: 'limite', paint: { 'line-color': '#f4dc9c', 'line-width': 1.8 } });
+  map.addLayer({ id: 'hotbox', type: 'line', source: { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[...R.imagens.hotspot, R.imagens.hotspot[0]]] } } },
+    paint: { 'line-color': '#ffffff', 'line-width': 1.4, 'line-dasharray': [2, 1.5] } });
+  map.addLayer({ id: 'hex-base', type: 'line', source: 'hex', paint: { 'line-color': 'rgba(255,255,255,0.18)', 'line-width': 0.6 } });
+  map.addLayer({ id: 'hex', type: 'fill-extrusion', source: 'hex', paint: { 'fill-extrusion-opacity': 0.82, 'fill-extrusion-vertical-gradient': true } });
+  map.addLayer({ id: 't2018', type: 'fill-extrusion', source: 't2018', minzoom: 8, layout: { visibility: 'none' }, paint: { 'fill-extrusion-opacity': 0.9 } });
+  map.addLayer({ id: 't2025', type: 'fill-extrusion', source: 't2025', minzoom: 8, paint: { 'fill-extrusion-opacity': 0.9 } });
+  map.addLayer({ id: 't2018-linha', type: 'line', source: 't2018', minzoom: 8, layout: { visibility: 'none' }, paint: { 'line-color': '#ff8c1a', 'line-width': 1.4 } });
+  // hexágonos ficam translúcidos ao aproximar, para os talhões aparecerem
+  map.setPaintProperty('hex', 'fill-extrusion-opacity', 0.82);
+  map.on('zoom', () => { const z = map.getZoom(); map.setPaintProperty('hex', 'fill-extrusion-opacity', z < 9.3 ? 0.82 : z > 11 ? 0.12 : 0.82 - (z - 9.3) / 1.7 * 0.7); });
+
+  mun.features.forEach(f => { const el = document.createElement('div'); el.className = 'mun'; el.textContent = f.properties.nome;
+    munMk.push(new maplibregl.Marker({ element: el }).setLngLat([f.properties.lon, f.properties.lat]).addTo(map)); });
+  const hk = document.createElement('div'); hk.className = 'mk'; hk.textContent = 'hotspot 2,5 m'; hk.addEventListener('click', e => { e.stopPropagation(); S.hot = S.hot === 'nenhum' ? 'field' : S.hot; aplicar(); irHotspot(); });
+  new maplibregl.Marker({ element: hk, anchor: 'bottom' }).setLngLat([(R.imagens.hotspot[0][0] + R.imagens.hotspot[1][0]) / 2, R.imagens.hotspot[0][1]]).addTo(map);
+
+  paineis(); aplicar();
+  $('carregando').classList.add('fim');
+  setTimeout(() => irCorredor(5500), 400);
+}
+
+function paineis() {
+  const C = R.conversao, mx = Math.max(...C.map(c => c.area_ha));
+  $('barras').innerHTML = C.map((c, i) => { const cor = CONV[i + 1][1];
+    return `<div class="barra"><span><i class="sw" style="background:${cor}"></i>${CONV[i + 1][0]}<em>${fmt(c.area_ha)} ha · ${fmt(c.pct_com_talhao_ftw_2025, 1)} % com FTW</em></span>
+      <div class="trilho"><i style="width:${Math.max(1.5, 100 * c.area_ha / mx)}%;background:${cor}"></i><b style="width:${Math.max(0.6, 100 * c.ha_com_talhao_ftw_2025 / mx)}%"></b></div></div>`; }).join('');
+  $('tb-ftw').innerHTML = `<thead><tr><th></th><th>2018</th><th>2025</th></tr></thead><tbody>
+    <tr><td>Talhões</td><td>${fmt(R.talhoes_ftw_2018)}</td><td>${fmt(R.talhoes_ftw_2025)}</td></tr>
+    <tr><td>Área (ha)</td><td>${fmt(R.area_ftw_2018_ha)}</td><td>${fmt(R.area_ftw_2025_ha)}</td></tr>
+    <tr><td>Em área convertida</td><td></td><td>${fmt(R.talhoes_2025_em_conversao)} · ${fmt(R.area_talhoes_em_conversao_ha)} ha</td></tr>
+    <tr><td>Novos desde 2018</td><td></td><td>${fmt(R.talhoes_novos_desde_2018)}</td></tr>
+    <tr><td>Score mediano</td><td></td><td>${fmt(R.score_mediano_2025)}</td></tr></tbody>`;
+  const H = R.hotspot_2_5m, nomes = Object.keys(H);
+  $('tb-hot').innerHTML = `<thead><tr><th></th><th>field</th><th>boundary</th><th>Δ</th></tr></thead><tbody>` +
+    nomes.map(n => `<tr><td>${n.replace(' para ', ' → ')}</td><td>${fmt(H[n].field_medio, 2)}</td><td>${fmt(H[n].boundary_medio, 2)}</td><td>${fmt(H[n].delta_field_2018_2025, 2)}</td></tr>`).join('') + '</tbody>';
+  const c = R.conversao;
+  $('leitura').innerHTML = `Quase toda a conversão do corredor foi de vegetação nativa para <b>pastagem</b> (${fmt(c[0].area_ha)} ha, contra ${fmt(c[1].area_ha)} ha para agricultura). O FTW cobre só ${fmt(c[0].pct_com_talhao_ftw_2025, 1)} % dela, porque mapeia lavoura e não pastagem. Ele enxerga melhor a <b>intensificação</b>: ${fmt(c[2].pct_com_talhao_ftw_2025, 1)} % da pastagem que virou agricultura tem talhão. O score mediano (${fmt(R.score_mediano_2025)}) mostra que o modelo está pouco seguro nesta paisagem.`;
+}
+
+// ---------------- dica ----------------
+const dica = $('dica');
+function mostrar(html, e) {
+  dica.innerHTML = html; dica.style.display = 'block';
+  const x = e.originalEvent.clientX, y = e.originalEvent.clientY, w = dica.offsetWidth, h = dica.offsetHeight;
+  dica.style.left = Math.min(x + 16, innerWidth - w - 8) + 'px'; dica.style.top = Math.min(y + 16, innerHeight - h - 8) + 'px';
+}
+let tD = 0;
+map.on('mousemove', e => {
+  const t = performance.now(); if (t - tD < 50 || !R) return; tD = t;
+  const fs = map.queryRenderedFeatures(e.point, { layers: ['t2025', 't2018', 'hex'].filter(l => map.getLayer(l) && map.getLayoutProperty(l, 'visibility') !== 'none') });
+  if (!fs.length) { dica.style.display = 'none'; map.getCanvas().style.cursor = ''; return; }
+  map.getCanvas().style.cursor = 'help';
+  const f = fs[0], p = f.properties;
+  if (f.layer.id === 'hex') {
+    mostrar(`<h3>Hexágono de 32 km²</h3><table><tbody>
+      <tr><td>Área convertida</td><td>${fmt(p.ha_convertido, 1)} ha</td></tr>
+      ${[1, 2, 3].map(k => `<tr><td><i class="sw" style="background:${CONV[k][1]}"></i>${CONV[k][0]}</td><td>${fmt(p['ha_conv' + k], 1)} ha</td></tr>`).join('')}
+      <tr><td>coverage</td><td>${p.pct_conv_ftw != null ? fmt(p.pct_conv_ftw, 1) + ' %' : '–'}</td></tr>
+      <tr><td>count</td><td>${fmt(p.count)}</td></tr><tr><td>avg-size</td><td>${p.avg_size != null ? fmt(p.avg_size, 1) + ' ha' : '–'}</td></tr>
+      <tr><td>field-prob</td><td>${p.avg_score != null ? fmt(p.avg_score, 0) : '–'}</td></tr></tbody></table>`, e);
+  } else {
+    const ano = f.layer.id.slice(1, 5), c = +p.c || 0;
+    mostrar(`<h3>Talhão FTW ${ano}</h3><table><tbody><tr><td>Score</td><td>${fmt(p.s)}</td></tr><tr><td>Área</td><td>${fmt(p.a, 2)} ha</td></tr>
+      ${ano === '2025' ? `<tr><td>Conversão</td><td>${c ? `<i class="sw" style="background:${CONV[c][1]}"></i>${CONV[c][0]}` : 'fora de área convertida'}</td></tr>
+      <tr><td>Já era talhão em 2018?</td><td>${+p.n ? 'não (novo)' : 'sim'}</td></tr>` : ''}</tbody></table>`, e);
+  }
+});
+map.on('mouseout', () => dica.style.display = 'none');
+map.on('movestart', () => dica.style.display = 'none');
+
+// ---------------- controles ----------------
+document.querySelectorAll('#modo button').forEach(b => b.addEventListener('click', () => { S.modo = b.dataset.m; aplicar(); }));
+document.querySelectorAll('#ano button').forEach(b => b.addEventListener('click', () => { S.ano = b.dataset.a; aplicar(); }));
+document.querySelectorAll('#hot button').forEach(b => b.addEventListener('click', () => { const ant = S.hot; S.hot = b.dataset.h; aplicar(); if (ant === 'nenhum' && S.hot !== 'nenhum') irHotspot(); }));
+['tg-hex', 'tg-pix', 'tg-terreno', 'tg-mun'].forEach(id => $(id).addEventListener('change', aplicar));
+$('tg-giro').addEventListener('change', () => { S.giro = $('tg-giro').checked; if (S.giro) girar(); });
+$('ex').addEventListener('input', e => { S.ex = +e.target.value; aplicar(); });
+$('et').addEventListener('input', e => { S.et = +e.target.value; aplicar(); });
+$('bt-corredor').addEventListener('click', () => irCorredor(2500));
+$('bt-hotspot').addEventListener('click', () => { if (S.hot === 'nenhum') S.hot = 'field'; aplicar(); irHotspot(2500); });
+$('bt-painel').addEventListener('click', () => $('pnl-dir').classList.toggle('aberto'));
+$('bt-png').addEventListener('click', () => { const a = document.createElement('a'); a.download = 'ftw_conversao_bhsl.png'; a.href = map.getCanvas().toDataURL('image/png'); a.click(); });
+function girar() { if (!S.giro || map.isMoving()) { if (S.giro) setTimeout(girar, 300); return; } map.easeTo({ bearing: map.getBearing() + 30, duration: 6000, easing: t => t }); map.once('moveend', () => setTimeout(girar, 0)); }
+
+// ---------------- modo apresentação ----------------
+const TOUR = [
+  { t: 'Corredor do Rio São Lourenço, 2018 a 2025', x: () => `O corredor ecológico da bacia tem 7.640 km² entre o planalto e o Pantanal. Em sete anos, ${fmt(R.conversao.reduce((s, c) => s + c.area_ha, 0))} ha mudaram de uso. Cada hexágono resume 32 km²: a altura é a área convertida.`,
+    s: { modo: 'conv', ano: 'nenhum', hot: 'nenhum', hex: true, pix: true }, cam: () => irCorredor(6000, 50, -12), d: 11000 },
+  { t: 'A vegetação nativa virou pastagem', x: () => `${fmt(R.conversao[0].area_ha)} ha de vegetação nativa viraram pastagem (amarelo), contra só ${fmt(R.conversao[1].area_ha)} ha que viraram agricultura (rosa). Outros ${fmt(R.conversao[2].area_ha)} ha de pastagem viraram lavoura (roxo).`,
+    s: { modo: 'conv', ano: 'nenhum', hot: 'nenhum', hex: false, pix: true }, cam: () => map.flyTo({ center: R.cMax, zoom: 10.3, pitch: 45, bearing: 10, duration: 5000 }), d: 11000 },
+  { t: 'O que o Fields of The World enxerga', x: () => `O FTW delimita talhões agrícolas com uma rede neural sobre o Sentinel-2. Em 2025, ele mapeia ${fmt(R.talhoes_ftw_2025)} talhões no corredor. A altura de cada talhão é o score do modelo; a cor, a conversão onde ele caiu (cinza: fora de área convertida).`,
+    s: { modo: 'conv', ano: '2025', hot: 'nenhum', hex: false, pix: true }, cam: () => map.flyTo({ center: R.cMax, zoom: 11.6, pitch: 62, bearing: 30, duration: 6000 }), d: 12000 },
+  { t: 'coverage: quanto da conversão tem talhão', x: () => `O estilo padrão do FTW, calculado sobre a área convertida. Só ${fmt(R.conversao[0].pct_com_talhao_ftw_2025, 1)} % da conversão para pastagem tem talhão; na passagem de pastagem para lavoura, ${fmt(R.conversao[2].pct_com_talhao_ftw_2025, 1)} %.`,
+    s: { modo: 'coverage', ano: 'nenhum', hot: 'nenhum', hex: true, pix: false }, cam: () => irCorredor(4500, 55, -25), d: 11000 },
+  { t: 'count: quantos talhões', x: () => `${fmt(R.talhoes_2025_em_conversao)} talhões do FTW têm metade ou mais da área em terra convertida, somando ${fmt(R.area_talhoes_em_conversao_ha)} ha. Eles se concentram no norte do corredor, no planalto.`,
+    s: { modo: 'count', ano: 'nenhum', hot: 'nenhum', hex: true, pix: false }, cam: () => map.easeTo({ bearing: map.getBearing() + 25, duration: 5000 }), d: 10000 },
+  { t: 'avg-size: de que tamanho', x: () => 'Talhões pequenos (roxo) são recortes dentro de pastagens; os grandes (verde e amarelo) indicam lavoura mecanizada, que aparece no norte e no sul.',
+    s: { modo: 'avgsize', ano: 'nenhum', hot: 'nenhum', hex: true, pix: false }, cam: () => map.easeTo({ bearing: map.getBearing() + 25, duration: 5000 }), d: 10000 },
+  { t: 'field-prob: com que confiança', x: () => `O score mediano dos talhões é ${fmt(R.score_mediano_2025)}, numa escala de 0 a 100. Quase todo hexágono fica abaixo de 45 (vermelho): a savana e a pastagem do Cerrado estão fora do que o modelo aprendeu, e o próprio FTW pede para não usar um limiar rígido nesses casos.`,
+    s: { modo: 'fieldprob', ano: 'nenhum', hot: 'nenhum', hex: true, pix: false }, cam: () => map.easeTo({ bearing: map.getBearing() + 25, duration: 5000 }), d: 12000 },
+  { t: 'Hotspot: a probabilidade de talhão pixel a pixel', x: () => 'O raster do FTW tem duas bandas a 2,5 m. Esta é a probabilidade de o pixel estar dentro de um talhão, na célula de 20 × 20 km do Artigo 9. As manchas verdes são lavouras; a pastagem convertida (amarelo) quase não acende.',
+    s: { modo: 'conv', ano: 'nenhum', hot: 'field', hex: false, pix: true }, cam: () => irHotspot(5500, 55, 15), d: 12000 },
+  { t: 'Hotspot: a probabilidade de borda', x: () => 'A segunda banda marca as bordas entre talhões. É com ela que o FTW separa um talhão do vizinho antes de virar polígono.',
+    s: { modo: 'conv', ano: 'nenhum', hot: 'boundary', hex: false, pix: false }, cam: () => map.easeTo({ bearing: map.getBearing() - 30, pitch: 50, duration: 5000 }), d: 10000 },
+  { t: 'Hotspot: o que mudou de 2018 para 2025', x: () => 'Azul: a probabilidade de talhão caiu; vermelho: subiu. Cada ano é uma predição independente e os mosaicos de 2018 têm lacunas, então isto descreve o modelo, não mede mudança no terreno.',
+    s: { modo: 'conv', ano: 'nenhum', hot: 'delta', hex: false, pix: false }, cam: () => map.easeTo({ bearing: map.getBearing() - 30, duration: 5000 }), d: 11000 },
+  { t: '2018 × 2025: os talhões lado a lado', x: () => `Contorno laranja: talhões de 2018; blocos: talhões de 2025. O FTW tem ${fmt(R.talhoes_ftw_2018)} talhões em 2018 e ${fmt(R.talhoes_ftw_2025)} em 2025. A comparação entre anos é feita por sobreposição espacial, porque o id de um talhão não se mantém.`,
+    s: { modo: 'fieldprob', ano: 'ambos', hot: 'nenhum', hex: false, pix: false }, cam: () => map.flyTo({ center: R.cMax, zoom: 12.4, pitch: 60, bearing: -20, duration: 5000 }), d: 12000 },
+  { t: 'Leitura final', x: () => 'O avanço sobre a vegetação nativa do corredor é de pastagem, e um mapa global de talhões não o enxerga. O FTW é útil para outra coisa: delimitar a lavoura e acompanhar a passagem de pastagem para agricultura. Para a pastagem, o MapBiomas continua sendo a referência.',
+    s: { modo: 'conv', ano: 'nenhum', hot: 'nenhum', hex: true, pix: true }, cam: () => irCorredor(6000, 45, 0), d: 13000 },
+];
+let iT = 0, pausa = false, tIni = 0, tAc = 0, tm = null;
+function passo(i) {
+  iT = (i + TOUR.length) % TOUR.length; const p = TOUR[iT];
+  Object.assign(S, { modo: p.s.modo, ano: p.s.ano, hot: p.s.hot }); $('tg-hex').checked = p.s.hex; $('tg-pix').checked = p.s.pix; aplicar();
+  $('tour-tit').textContent = `${iT + 1}. ${p.t}`; $('tour-txt').textContent = p.x();
+  $('tour-pos').innerHTML = TOUR.map((_, k) => `<i class="${k === iT ? 'on' : ''}" data-k="${k}"></i>`).join('');
+  $('tour-pos').querySelectorAll('i').forEach(el => el.addEventListener('click', () => passo(+el.dataset.k)));
+  p.cam(); tIni = performance.now(); tAc = 0;
+}
+function tick() {
+  if (!document.body.classList.contains('tour')) return;
+  if (!pausa) { const d = TOUR[iT].d, f = (tAc + performance.now() - tIni) / d; $('tour-barra').firstElementChild.style.width = Math.min(100, 100 * f) + '%'; if (f >= 1) passo(iT + 1); }
+  tm = requestAnimationFrame(tick);
+}
+function entrarTour() { document.body.classList.add('tour'); pausa = false; $('tour-pausa').textContent = '❚❚'; passo(0); tick(); }
+function sairTour() { document.body.classList.remove('tour'); cancelAnimationFrame(tm); }
+function alternarPausa() { pausa = !pausa; if (pausa) tAc += performance.now() - tIni; else tIni = performance.now(); $('tour-pausa').textContent = pausa ? '▶︎' : '❚❚'; }
+$('bt-tour').addEventListener('click', entrarTour);
+$('tour-sair').addEventListener('click', sairTour);
+$('tour-prox').addEventListener('click', () => passo(iT + 1));
+$('tour-ant').addEventListener('click', () => passo(iT - 1));
+$('tour-pausa').addEventListener('click', alternarPausa);
+addEventListener('keydown', e => {
+  if (!document.body.classList.contains('tour')) return;
+  if (e.key === 'ArrowRight') passo(iT + 1); else if (e.key === 'ArrowLeft') passo(iT - 1);
+  else if (e.key === ' ') { e.preventDefault(); alternarPausa(); } else if (e.key === 'Escape') sairTour();
+});
+
+carregar().catch(err => { $('carregando').innerHTML = 'Não consegui carregar os dados (' + err.message + ').<br>' + (location.protocol === 'file:' ? 'Abra a página por um servidor (GitHub Pages ou <code>python -m http.server</code>), não direto do arquivo.' : 'Recarregue a página.'); console.error(err); });
+</script>
+</body>
+</html>
