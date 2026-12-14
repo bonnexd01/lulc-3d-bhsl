@@ -50,3 +50,22 @@ python -m http.server 8000 --directory docs/ftw-conversao
 ```
 
 ![Hexágonos de conversão sobre o corredor](../docs/ftw-conversao/preview.jpg)
+
+## Vídeo do hexágono (LinkedIn)
+
+Vídeo de 36 s em 4:5 (1080 × 1350, 30 fps) gravado a partir desta página. A câmera sai do corredor e aproxima o hexágono de 32 km² com mais conversão (Poxoréu). Ele mostra a cobertura do MapBiomas em 2018, a troca para 2025, os 440 ha de vegetação nativa que viraram pastagem e, por fim, os talhões do FTW que caem sobre essa área.
+
+| Arquivo | Função |
+|---|---|
+| `video/preparar_hexagono.py` | Escolhe o hexágono com mais conversão, recorta o MapBiomas 2018 e 2025, gera as imagens da troca (`mb_000` a `mb_040`), os pixels convertidos e os talhões do hexágono em `video/dados/` |
+| `video/cena.js` | Roteiro: câmera, camadas e textos de cada instante; é injetado na página |
+| `video/gravar_video.py` | Abre a página no Chrome (Playwright), grava quadro a quadro e monta o MP4 com o ffmpeg |
+| `video/saida/legenda_linkedin.md` | Texto do post |
+
+```
+python -I video/preparar_hexagono.py
+python -I video/gravar_video.py --teste 3 11 17 23 29 34   # quadros soltos para conferir
+python -I video/gravar_video.py                             # vídeo completo em video/saida/
+```
+
+O MP4 não está no repositório (`video/saida/.gitignore`). A gravação desliga o relevo 3D: com ele, o MapLibre não redesenha as imagens quando a opacidade muda.
